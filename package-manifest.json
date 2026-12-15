@@ -7,7 +7,7 @@
     },
     {
       "path": "README.md",
-      "sha256": "0cc7d4d5397e699bf0a1fb4a53ed2f2b1b008b4c5c5c57b308abeda2f2c27b32"
+      "sha256": "0351ab57a184adaf8c301d2c86291048cb50089566588f27db5a3eefaa9733e0"
     },
     {
       "path": "RELEASE-NOTES.md",
@@ -39,7 +39,7 @@
     },
     {
       "path": "source/games/hotd4/src/host.c",
-      "sha256": "25dc43da0f002765c5b8d670fec990d96144f747d1fd7a32e2847c353a55bf57"
+      "sha256": "0cf82ca3db2e7f0966c9108a4391572b499781d1e0be0b4744c91cf22678aa71"
     },
     {
       "path": "source/games/hotd4/src/hotd4_hd_textures.c",
@@ -119,11 +119,11 @@
     },
     {
       "path": "source/lindberghrecomp/src/runtime/frame_timing.c",
-      "sha256": "d105f85f4c468012455d382844a452e110553455f946d00eac0ac56a1040eb1b"
+      "sha256": "2e36ea543b28ea5b9a702e98eb22d8e4e57302cbdd94fb6231289087e65ba947"
     },
     {
       "path": "source/lindberghrecomp/src/runtime/frame_timing.h",
-      "sha256": "37d5b4ac2ccac461f9fffeeb724bc09b1e73f185bcff794b715dc12eb6e5caab"
+      "sha256": "5fea89d8ed27a092c3dbf22998418fba1df5ab561e189ffa9421b00819e25c08"
     },
     {
       "path": "source/lindberghrecomp/src/runtime/game_profile.c",
@@ -263,7 +263,7 @@
     },
     {
       "path": "source/lindberghrecomp/src/runtime/host_sdl.c",
-      "sha256": "e0828727c6a6c1593ccba765edefe3fb180ae373bc6410621611ae71101ecb7b"
+      "sha256": "8d7c85fa007bbebddea3e06a3a7b865ccc6382b605f8d3637388b0289dc96ef3"
     },
     {
       "path": "source/lindberghrecomp/src/runtime/host_settings.c",
@@ -291,7 +291,7 @@
     },
     {
       "path": "source/lindberghrecomp/src/runtime/hud_widen.c",
-      "sha256": "afa625bbed56c7c68fca660d685917a65a90c5bb7891c58dd5bdf7648bf75c48"
+      "sha256": "aa2bd221ab4e3c354ffe73b9d58c4b4fc43d81b7f8237f4a275a7a17a438d9d4"
     },
     {
       "path": "source/lindberghrecomp/src/runtime/input_options.h",
@@ -303,7 +303,7 @@
     },
     {
       "path": "source/lindberghrecomp/src/runtime/lindbergh_rt.h",
-      "sha256": "b72cb90873a54e508a029eb9f9655d1f036589ec49d688e8f961428a95f2aa17"
+      "sha256": "2611a8ef957a91608507fc502bb948dcf165cc06aa06bf0aa5cfb67b07518ad0"
     },
     {
       "path": "source/lindberghrecomp/src/runtime/mouse_shake.h",
@@ -571,7 +571,7 @@
     },
     {
       "path": "tools/build.py",
-      "sha256": "0629a409e0d835857f00227bf340c839043d60271122744f71a67170f0c700be"
+      "sha256": "70e4dff632febe8c671646cd8a4a1b29d7833239de536c34294081d4c166f9d9"
     },
     {
       "path": "tools/build_support.py",
@@ -591,7 +591,7 @@
     },
     {
       "path": "tools/menu_background.py",
-      "sha256": "42d12f0a27b8b968092a5eaf29e71e72f9927c278bb1a20b273da247b369b110"
+      "sha256": "10183529c258448c5f66302114c4f6eb5fed07733719473cc2dad66fb01f8a4e"
     },
     {
       "path": "tools/operator-font.ps1",
@@ -607,7 +607,7 @@
     },
     {
       "path": "tools/setup_support.ps1",
-      "sha256": "28ffaa14ffdd7660ec1d6ce75168ba296bdbc2bff0d95fcd4e49fc47ced0530e"
+      "sha256": "8704285e6ec33e2edeecf8eb5392f13372ce7b6ec68feacf4133afaaa494d5dd"
     },
     {
       "path": "tools/windows-launcher.cs",
@@ -627,7 +627,7 @@
     },
     {
       "path": "ui/Play HOTD4.cmd",
-      "sha256": "3d380bf792a0b293b457681e343f243746caf5862f785fcb83810033725da1d9"
+      "sha256": "dd05a04390cf0b20bc18489311ab2457dde2ec08f89655a0cfae262e88873072"
     },
     {
       "path": "ui/achievement-assets/bronze.png",
@@ -1547,7 +1547,7 @@
     },
     {
       "path": "ui/hotd4-startmenu.ps1",
-      "sha256": "f0d037f65a6c101139ab9973848c8fc51fb70ce98151bb0753bf8bcc437e31e4"
+      "sha256": "ac70bdbfeb2de068573036f0a329c123b450b5790e3241a3aabb99365a779311"
     },
     {
       "path": "ui/lindbergh.ini",

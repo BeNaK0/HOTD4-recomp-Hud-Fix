@@ -189,11 +189,16 @@ static int ammo_cross_active(void)
     return g_sprite_layout == HUD_LAYOUT_AMMO_CROSS_P1 || g_sprite_layout == HUD_LAYOUT_AMMO_CROSS_P2;
 }
 
+static int centered_canvas(void)
+{
+    return g_sprite_layout == HUD_LAYOUT_GRAB || g_sprite_layout == HUD_LAYOUT_SPLASH ||
+           g_sprite_layout == HUD_LAYOUT_CENTER || g_sprite_layout == HUD_LAYOUT_NAME_ENTRY_AIM ||
+           g_sprite_layout == HUD_LAYOUT_WARNING;
+}
+
 static void w_glBegin(CPU *c)
 {
-    int centered_canvas = g_sprite_layout == HUD_LAYOUT_GRAB || g_sprite_layout == HUD_LAYOUT_SPLASH ||
-                          g_sprite_layout == HUD_LAYOUT_CENTER || g_sprite_layout == HUD_LAYOUT_NAME_ENTRY_AIM;
-    if (g_f > 0 && (g_mv_identity || route_layout_active() || centered_canvas || ammo_cross_active()) && A32(0) == GL_QUADS) {
+    if (g_f > 0 && (g_mv_identity || route_layout_active() || centered_canvas() || ammo_cross_active()) && A32(0) == GL_QUADS) {
         g_recording = 1; g_nops = 0; g_overflow = 0; g_prim = A32(0);
         return;
     }
@@ -426,13 +431,18 @@ static void w_glEnd(CPU *c)
     int route = route_layout_active();
     int ammo_cross = ammo_cross_active();
     if (g_sprite_layout == HUD_LAYOUT_NAME_ENTRY_AIM) g_native_aim_frame = g_frame;
-    if (route || ammo_cross || g_sprite_layout == HUD_LAYOUT_GRAB || g_sprite_layout == HUD_LAYOUT_SPLASH ||
-        g_sprite_layout == HUD_LAYOUT_CENTER || g_sprite_layout == HUD_LAYOUT_NAME_ENTRY_AIM) {
+    if (route || ammo_cross || centered_canvas()) {
         // Keep the grab cross on the ammo's canvas and transform it as one sprite.
         // Its 4:3 artwork already has padding, so grow it only by the width added
         // for widescreen to cover the taller stack above the life indicators.
         float fit_x = route || ammo_cross ? 1.0f : g_f;
         float fit_y = ammo_cross ? 2.0f - g_f : 1.0f;
+        // Restore the warning's width uniformly about screen center. At 4:3
+        // g_f is one, so the original composition is unchanged.
+        if (g_sprite_layout == HUD_LAYOUT_WARNING && !route && g_f > 0) {
+            fit_x = 1.0f;
+            fit_y = 1.0f / g_f;
+        }
         for (int col = 0; col < 4; ++col) {
             p[col * 4] = fit_x * (g_lx * p[col * 4] + g_lox * p[col * 4 + 3]);
             p[col * 4 + 1] = fit_y * (g_ly * p[col * 4 + 1] + g_loy * p[col * 4 + 3]);

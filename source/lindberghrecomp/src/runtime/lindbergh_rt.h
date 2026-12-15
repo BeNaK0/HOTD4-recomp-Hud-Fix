@@ -318,6 +318,7 @@ typedef enum {
     HUD_LAYOUT_SPLASH,
     HUD_LAYOUT_CENTER,
     HUD_LAYOUT_NAME_ENTRY_AIM,
+    HUD_LAYOUT_WARNING,
 } HudSpriteLayout;
 HudSpriteLayout hud_sprite_layout(HudSpriteLayout layout);
 /* Optional HOTD4 desktop HUD. The render environment tracks its 2D and

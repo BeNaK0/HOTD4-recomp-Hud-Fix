@@ -816,12 +816,21 @@ static void h_hud_sprite_draw(CPU *c)
         queuing_layout = HUD_LAYOUT_SPLASH;
     else if (caller == 0x081610e1u) // CNameEntryPlayer's native reticle.
         queuing_layout = HUD_LAYOUT_NAME_ENTRY_AIM;
-    else if (caller == 0x08175c46u && rd32(c->eax + 0xec) == 1u) {
-        // CTelopBase also draws gameplay panels. Match the logo telop ID
-        // while CAdvertise's startup serial timer is active.
-        uint32_t advertise = rd32(0x0a711750);
-        if (advertise && (int32_t)rd32(advertise + 0x38) > 0)
-            queuing_layout = HUD_LAYOUT_SPLASH;
+    // CPlayerMgr::SprDraw submits its timed push-down warning (+0x7d8)
+    // separately from the shake prompt. Keep the text and backing together.
+    else if (caller == 0x0816bf8cu)
+        queuing_layout = HUD_LAYOUT_WARNING;
+    else if (caller == 0x08175c46u) {
+        // CTelopBase gameplay messages are composite panels. Their end caps
+        // must never be independently anchored to opposite screen edges.
+        uint32_t id = rd32(c->eax + 0xec);
+        if (id == 0u) // CreateInfoTelop: lock and door control panel
+            queuing_layout = HUD_LAYOUT_CENTER;
+        else if (id == 1u) {
+            uint32_t advertise = rd32(0x0a711750);
+            if (advertise && (int32_t)rd32(advertise + 0x38) > 0)
+                queuing_layout = HUD_LAYOUT_SPLASH;
+        }
     }
     push32(c, caller);
     lifted_boss_sprite_draw(c);
