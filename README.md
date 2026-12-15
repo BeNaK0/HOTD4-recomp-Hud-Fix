@@ -181,6 +181,12 @@ On the desktop, select **960 Ã— 540** or **1280 Ã— 720** under **Settings 
 
 **Render Resolution** accepts presets or a size you enter, such as **2560x1440**. **Desktop** uses the screen dimensions. The game fits its 16:9 picture within the window or desktop, with rendering capped at 3840 Ã— 2160. Ultrawide screens show centered gameplay with side bars.
 
+## Recording intermittent freezes
+
+Run **Play HOTD4 (Performance Log).cmd** and play until you notice a freeze. Quit normally and attach the newest CSV from **Performance Logs**. Mention the chapter, what was on screen and whether the same section stalls on a second run. Avoid pausing during the measurement.
+
+On desktop OpenGL, compare `frame_ms` with `swap_ms`, the time spent inside the window swap call. A large frame interval with a short swap puts most of the delay outside that call. A long swap can include driver and display synchronization waits. Neither measurement alone identifies the cause. An empty swap field means the measurement was unavailable.
+
 ## Recording the Chapter 1 elevator slowdown
 
 1. Run **Play HOTD4 (Performance Log).cmd** from your installed game folder.

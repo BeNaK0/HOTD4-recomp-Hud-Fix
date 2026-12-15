@@ -2814,6 +2814,7 @@ static void frame_gl(void *arg)
     if (frame_timing_on) frame_timing_record(g_frame,SDL_GetPerformanceCounter(),SDL_GetPerformanceFrequency());
     g_t_submit += since_mark();
 #else
+    uint64_t swap_ticks = UINT64_MAX;
     if (stereo_enabled()) {             /* draw the second eye, show both */
         stereo_frame_end();
         { int pw, ph; picture_size(&pw, &ph); stereo_present_desktop(pw, ph); }
@@ -2889,11 +2890,17 @@ static void frame_gl(void *arg)
         sinden_border_draw(win_w, win_h);
 #endif
 
+#ifndef LINDBERGH_OPENXR
+        uint64_t before_swap = frame_timing_on ? SDL_GetPerformanceCounter() : 0;
+#endif
         SDL_GL_SwapWindow(g_win.win);
+#ifndef LINDBERGH_OPENXR
+        if (frame_timing_on) swap_ticks = SDL_GetPerformanceCounter() - before_swap;
+#endif
         if (fb) glBindFramebuffer(GL_FRAMEBUFFER, (GLuint)fb);
     }
 #if !defined(LINDBERGH_OPENXR)
-    if (frame_timing_on) frame_timing_record(g_frame-1,SDL_GetPerformanceCounter(),SDL_GetPerformanceFrequency());
+    if (frame_timing_on) frame_timing_record_swap(g_frame-1,SDL_GetPerformanceCounter(),SDL_GetPerformanceFrequency(),swap_ticks);
 #endif
     stereo_frame_begin();
 #endif
