@@ -1507,7 +1507,7 @@
     },
     {
       "path": "ui/hotd-update.ps1",
-      "sha256": "ab6c2f12313c840571fc39ccfb4305be0a27e7c4ac49b85ca97cfb95ff6e73ec"
+      "sha256": "dca0f6647b203689c04cd3c8767b28274b5cb65ca1d474dce3ae356da595124a"
     },
     {
       "path": "ui/hotd4-achievements.ps1",
