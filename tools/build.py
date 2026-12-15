@@ -75,7 +75,7 @@ def runtime_dlls(executables, bin):
         names = re.findall(r'DLL Name:\s*(\S+)', text)
         # sdl2-compat dynamically loads SDL3, so objdump cannot report this
         # dependency. Use the SDL3 from the same toolchain as SDL2.
-        if file.name.lower() == 'sdl2.dll' and b'SDL3.dll' in file.read_bytes():
+        if file.name.lower() == 'sdl2.dll' and re.search(rb'sdl3\.dll|s\x00d\x00l\x003\x00\.\x00d\x00l\x00l\x00', file.read_bytes(), re.I):
             if not (bin / 'SDL3.dll').is_file():
                 raise ValueError('The SDL2 compatibility layer needs SDL3.dll in the tool cache. Run Setup again to repair the build tools.')
             names.append('SDL3.dll')

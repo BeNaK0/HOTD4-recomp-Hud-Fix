@@ -46,6 +46,8 @@ class RuntimeDllTests(unittest.TestCase):
         for label, sdl2, has_sdl3, expected in (
             ('native SDL2', b'SDL2', False, {'SDL2.dll'}),
             ('compat with SDL3', b'SDL3.dll', True, {'SDL2.dll', 'SDL3.dll', 'runtime-helper.dll'}),
+            ('wide uppercase', 'SDL3.DLL'.encode('utf-16le'), True, {'SDL2.dll', 'SDL3.dll', 'runtime-helper.dll'}),
+            ('lowercase missing', b'sdl3.dll', False, None),
             ('compat without SDL3', b'SDL3.dll', False, None),
         ):
             with self.subTest(label=label), TemporaryDirectory() as directory:

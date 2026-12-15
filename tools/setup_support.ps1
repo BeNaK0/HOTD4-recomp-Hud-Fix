@@ -104,7 +104,7 @@ function Get-BuilderToolProblems {
     $bin=Join-Path $Toolchain 'mingw64/bin'
     $sdl2=Join-Path $bin 'SDL2.dll'
     if(![IO.File]::Exists((Join-Path $bin 'SDL3.dll')) -and
-       [Text.Encoding]::ASCII.GetString([IO.File]::ReadAllBytes($sdl2)).Contains('SDL3.dll')){
+       ([Text.Encoding]::ASCII.GetString([IO.File]::ReadAllBytes($sdl2)) -match 'SDL3\.dll|S\x00D\x00L\x003\x00\.\x00d\x00l\x00l\x00')){
         return 'mingw64/bin/SDL3.dll (required by SDL2 compatibility layer)'
     }
     $oldPath=$env:PATH;$env:PATH=$bin+[IO.Path]::PathSeparator+$env:PATH
