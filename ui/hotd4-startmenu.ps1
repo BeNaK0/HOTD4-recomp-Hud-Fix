@@ -645,8 +645,39 @@ function Show-Hotd4StartMenu {
             $bindingState.Working['p2_grenade']=0;$bindingState.Capture=-1;$bindingState.Status='Shortcut cleared. Save to apply.';& $refreshBindings;return
         }
         if($Value -lt 0 -and $i -notin 2,3,4,5){$bindingState.Status='Choose a keyboard key for this action.';& $refreshBindings;return}
-        foreach($other in 0..($catalog.Count-1)){if($other -ne $i -and $bindingState.Working[$catalog[$other][0]] -eq $Value -and (Test-Hotd4BindingConflict $catalog[$i][0] $catalog[$other][0])){$bindingState.Status="$(Get-Hotd4BindingName $Value) is already assigned to $($bindingState.Labels[$other].Text). Choose another key.";& $refreshBindings;return}}
-        $bindingState.Working[$catalog[$i][0]]=$Value;$bindingState.Capture=-1;$bindingState.Status='Binding changed. Save to apply.';& $refreshBindings
+        $id=$catalog[$i][0]
+        $old=[int]$bindingState.Working[$id]
+        $owners=@(foreach($j in 0..($catalog.Count-1)){
+            $key=$catalog[$j][0]
+            if($j -ne $i -and $bindingState.Working[$key] -eq $Value -and (Test-Hotd4BindingConflict $id $key)){$j}
+        })
+        $bindingState.Status='Binding changed. Save to apply.'
+        if($owners.Count){
+            $names=($owners | ForEach-Object {$bindingState.Labels[$_].Text}) -join ', '
+            $reason=$null
+            $other=$catalog[$owners[0]][0]
+            if($owners.Count -gt 1){$reason='Multiple actions share this key.'}
+            elseif($old -le 0 -and $other -notin 'trigger','reload','action','firemode' -or $old -eq 0){
+                $reason='The other action needs a keyboard key.'
+            }else{
+                foreach($row in $catalog){
+                    if($row[0] -notin $id,$other -and $bindingState.Working[$row[0]] -eq $old -and (Test-Hotd4BindingConflict $other $row[0])){
+                        $reason="$(Get-Hotd4BindingName $old) is also used by $($row[1])."
+                        break
+                    }
+                }
+            }
+            if($reason){
+                $bindingState.Status="Conflict: $(Get-Hotd4BindingName $Value) is assigned to $names. $reason Choose another key."
+                & $refreshBindings
+                return
+            }
+            $bindingState.Working[$other]=$old
+            $bindingState.Status="Swapped: $($bindingState.Labels[$i].Text) = $(Get-Hotd4BindingName $Value), $names = $(Get-Hotd4BindingName $old). Save to apply."
+        }
+        $bindingState.Working[$id]=$Value
+        $bindingState.Capture=-1
+        & $refreshBindings
     }
     foreach($group in 0,1){
         $heading=[Windows.Controls.TextBlock]::new();$heading.Text=if($group){'Keyboard Players (Keyboard input mode)'}else{'Common / Mouse / Lightgun'};$heading.FontSize=18;$heading.Foreground=[Windows.Media.Brushes]::LightGoldenrodYellow;$heading.Margin=[Windows.Thickness]::new(0,8,0,8);[void]$controls.BindingsList.Children.Add($heading)

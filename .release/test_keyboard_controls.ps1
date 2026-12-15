@@ -64,6 +64,17 @@ $script:Inspect={
    $e=[Windows.Input.KeyEventArgs]::new([Windows.Input.Keyboard]::PrimaryDevice,[Windows.PresentationSource]::FromVisual($w),1,$pair[1]);$e.RoutedEvent=[Windows.UIElement]::PreviewKeyDownEvent;$w.RaiseEvent($e)
    Assert ($ui.BindingsStatus.Text -eq 'Binding changed. Save to apply.') ('Remapping failed: '+$ui.BindingsStatus.Text)
   }
+  if(!$special){
+   foreach($case in @(@(0,'D1','Swapped'),@(1,'D2','Swapped'),@(2,'D1','Conflict'),@(0,'S','Conflict'))){
+    Click $buttons[$case[0]]
+    $e=[Windows.Input.KeyEventArgs]::new([Windows.Input.Keyboard]::PrimaryDevice,[Windows.PresentationSource]::FromVisual($w),1,[Windows.Input.Key]$case[1])
+    $e.RoutedEvent=[Windows.UIElement]::PreviewKeyDownEvent
+    $w.RaiseEvent($e)
+    Assert ($ui.BindingsStatus.Text.StartsWith($case[2])) $ui.BindingsStatus.Text
+    if($case[2] -eq 'Conflict'){Click $ui.CancelBinding}
+   }
+   Assert ($buttons[0].Content -eq '1' -and $buttons[1].Content -eq '2' -and $buttons[7].Content -eq '5') 'Coin/Start swap failed'
+  }
   Preview $w 'bindings'
   Click $ui.SaveBindings
   & $show 'MainPage';Preview $w 'main'
