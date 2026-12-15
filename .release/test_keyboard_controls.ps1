@@ -78,7 +78,9 @@ $script:Inspect={
   Preview $w 'bindings'
   Click $ui.SaveBindings
   & $show 'MainPage';Preview $w 'main'
-  $saved=Read-Hotd4Controls $base;Assert ($saved.Values.kb1_up -eq 105 -and $saved.Values.kb2_up -eq 107) 'Independent keyboard keys did not save'
+  $saved=Read-Hotd4Controls $base
+  if(!$special){Assert ($saved.Values.coin1 -eq 49 -and $saved.Values.start1 -eq 50 -and $saved.Values.start2 -eq 53) 'Swapped controls did not persist'}
+  Assert ($saved.Values.kb1_up -eq 105 -and $saved.Values.kb2_up -eq 107) 'Independent keyboard keys did not save'
   if(!$special){Assert ($saved.Values.p2_grenade -eq 103) 'P2 grenade shortcut did not save'}
   Assert ($ui.ControlSummaryList.Rows -eq 10 -and $ui.ControlSummaryList.Children.Count -eq 20) 'Keyboard start-menu control summary is incorrect'
  }else{

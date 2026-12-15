@@ -40,6 +40,16 @@ Test-BuilderPreflight $root $dump $out $tools
 Assert-Throws {Test-BuilderPreflight $root $dump (Join-Path $dump 'bad') $tools} 'outside'
 Assert-Throws {Test-BuilderPreflight $root $dump $out (Join-Path $dump 'bad-tools')} 'separate'
 Assert-Throws {Test-BuilderPreflight $root $dump (Join-Path $test 'bad;path') $tools} 'semicolon'
+$compat=Join-Path $test 'sdl-compat'
+foreach($relative in 'bin/gcc.exe','bin/cmake.exe','bin/ninja.exe','bin/python.exe','bin/objdump.exe','bin/strip.exe','include/GL/glew.h','include/SDL2/SDL.h','include/AL/al.h','lib/cmake/SDL2/SDL2Config.cmake'){
+    $file=Join-Path $compat "mingw64/$relative"
+    [void][IO.Directory]::CreateDirectory((Split-Path $file))
+    [IO.File]::WriteAllText($file,'')
+}
+foreach($encoding in [Text.Encoding]::ASCII,[Text.Encoding]::Unicode){
+    [IO.File]::WriteAllBytes((Join-Path $compat 'mingw64/bin/SDL2.dll'),$encoding.GetBytes('sDl3.DLL'))
+    if((Get-BuilderToolProblems $compat) -notmatch 'SDL3.dll'){throw 'Compatibility layer accepted without SDL3'}
+}
 if(!(Get-BuilderToolProblems (Join-Path $test 'empty-cache'))){throw 'Missing toolchain was accepted'}
 Write-Host 'PASS: pinned fallback/retries, offline reuse, cache preservation, locks, stderr/exit status, writable accented paths, protected folders and missing tools.'
 # GitHub's PowerShell wrapper forwards LASTEXITCODE from the deliberately

@@ -657,12 +657,14 @@ function Show-Hotd4StartMenu {
             $reason=$null
             $other=$catalog[$owners[0]][0]
             if($owners.Count -gt 1){$reason='Multiple actions share this key.'}
-            elseif($old -le 0 -and $other -notin 'trigger','reload','action','firemode' -or $old -eq 0){
+            elseif($old -eq 0){$reason='Assign a free key first so the two actions can swap.'}
+            elseif($old -lt 0 -and $other -notin 'trigger','reload','action','firemode'){
                 $reason='The other action needs a keyboard key.'
             }else{
-                foreach($row in $catalog){
+                foreach($k in 0..($catalog.Count-1)){
+                    $row=$catalog[$k]
                     if($row[0] -notin $id,$other -and $bindingState.Working[$row[0]] -eq $old -and (Test-Hotd4BindingConflict $other $row[0])){
-                        $reason="$(Get-Hotd4BindingName $old) is also used by $($row[1])."
+                        $reason="$(Get-Hotd4BindingName $old) is also used by $($bindingState.Labels[$k].Text)."
                         break
                     }
                 }
@@ -688,7 +690,7 @@ function Show-Hotd4StartMenu {
         $label=[Windows.Controls.TextBlock]::new();$label.Text=$catalog[$i][1];$label.FontSize=16;$label.VerticalAlignment='Center';$label.Margin=[Windows.Thickness]::new(12,0,0,0)
         $button=[Windows.Controls.Button]::new();$button.Width=205;$button.Height=38;$button.FontSize=15;$button.HorizontalAlignment='Right';$button.Tag=$i;$button.Margin=[Windows.Thickness]::new(0)
         [Windows.Automation.AutomationProperties]::SetName($button,"Bind $($catalog[$i][1])")
-        $button.Add_Click({param($sender,$eventArgs) $bindingState.Capture=[int]$sender.Tag;$bindingState.Status=if($bindingState.Capture -eq 11){'Press a key. Escape binds Esc; Cancel Capture stops.'}elseif($bindingState.Capture -eq $p2GrenadeIndex){'Press a key. Delete clears the shortcut. Esc cancels.'}else{'Press a key (Esc cancels). Mouse buttons can bind Shoot, Reload, Grenade or Fire Mode.'};& $refreshBindings})
+        $button.Add_Click({param($sender,$eventArgs) $bindingState.Capture=[int]$sender.Tag;$bindingState.Status=if($bindingState.Capture -eq 11){'Press a key. Escape binds Esc; Cancel Capture stops.'}elseif($bindingState.Capture -eq $p2GrenadeIndex){'Press a key. Delete clears the shortcut. Esc cancels.'}else{'Press a key (Esc cancels). Occupied keys swap when compatible. Mouse buttons can bind Shoot, Reload, Grenade or Fire Mode.'};& $refreshBindings})
         $bindingState.Buttons[$i]=$button;$bindingState.Labels[$i]=$label;[void]$grid.Children.Add($label);[void]$grid.Children.Add($button);[void]$groupGrid.Children.Add($grid)
     }}
     $openBindings={
