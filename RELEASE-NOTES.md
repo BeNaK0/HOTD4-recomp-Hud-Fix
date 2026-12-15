@@ -1,5 +1,7 @@
-# HOTD4 v1.3.32
+# HOTD4 v1.3.33
 
-* Adjusted the Chapter 1 transition blur for high resolutions and kept credit digits with their labels in widescreen (#15).
-* Optional gyro aiming for SDL controllers that expose motion sensors. Select Gamepad in Input Mode and enable Gyro aim. Click the right stick to center. Both sticks remain available (#41).
-* Moved the Windows desktop 60 Hz wait to presentation to reduce the recurring two-second hitch (#51). Performance logs now include input_ms.
+Windows performance update for [#51](https://github.com/davidptrssvea/HOTD4-recomp/issues/51).
+
+Periodic cabinet saves now run on a background thread so slow storage can no longer hold up gameplay during those writes. The save format stays the same. Normal exit waits for pending changes. A forced termination can lose the most recent pending changes.
+
+If you still see periodic stutter, please run Play HOTD4 (Performance Log).cmd and attach the new CSV to #51.

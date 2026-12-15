@@ -7,11 +7,11 @@
     },
     {
       "path": "README.md",
-      "sha256": "77c5b9a373b1609f3e672fb42f1d9133ad141833f503dff765907a385ab3d81e"
+      "sha256": "4d37b7bccc1fd1cee60334a5bcaa7130284b61982a9745a69c77eee3c8a75b4f"
     },
     {
       "path": "RELEASE-NOTES.md",
-      "sha256": "1f6807960bc86ab955e64cf1b7644b13e9ed0594f72281ccc5092103354017ae"
+      "sha256": "296b96c84467a71400b2d490511961e4a92332b75646db0a59da0cac77838eeb"
     },
     {
       "path": "Setup.cmd",
@@ -239,7 +239,7 @@
     },
     {
       "path": "source/lindberghrecomp/src/runtime/hle_sega.c",
-      "sha256": "1ed11ee2b568fd84026638b326780be5ed60857546b75823a45b696c0d13b768"
+      "sha256": "e0ff9f2d510226c5b94d367410805a009c576da46bb749f732e8e4b1e8c73ea3"
     },
     {
       "path": "source/lindberghrecomp/src/runtime/hle_segaapi.c",
@@ -1503,7 +1503,7 @@
     },
     {
       "path": "ui/hotd-update-version.txt",
-      "sha256": "132d8b883d56e684b244d02c2167626a49cbe73dff8a14271c6a34dcbedf4d04"
+      "sha256": "ab3a9d8e234c6eb3e0b49a58eb9562ece1804fcb2ef7a5780d8fb324b764ec44"
     },
     {
       "path": "ui/hotd-update.ps1",

@@ -265,3 +265,9 @@ Select Gamepad under Input Mode, check Gyro aim, save and restart. Click the rig
 Set HOTD4_LEGACY_PACING=1 before launching to compare with the previous desktop 60 Hz timer. Remove this environment variable to restore the new timing.
 
 The Performance Log CSV also records input_ms, the accumulated time spent handling input events between recorded presentations. Input and rendering can overlap. Compare spikes in this column with frame_ms and swap_ms.
+
+## Cabinet saves on Windows
+
+From v1.3.33, the game updates cabinet memory immediately and writes snapshots in the background. Normal exit waits for outstanding writes. Avoid force-quitting while a save is pending. The existing NVRAM format and file location are unchanged.
+
+For troubleshooting only, set HOTD4_SYNC_NVRAM=1 before launching to compare with the old synchronous save path. Remove the variable to restore background saves. This is independent of HOTD4_LEGACY_PACING.
