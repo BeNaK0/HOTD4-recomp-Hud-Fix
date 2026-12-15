@@ -257,3 +257,11 @@ To add the updater to an installation from an earlier release, run this builder'
 Manual Setup remembers your last successfully used **arcade dump** and **installation** folders, separately for HOTD4, Special and EX. Both paths are shown in the opening dialog; edit them or use **Browse** beside either field. Cancelled/failed builds and validation-only runs do not replace the last successful choices. Explicit command-line paths still take precedence, and the launcher updater remains automatic and does not change this history.
 
 Folder history is stored locally in `%LOCALAPPDATA%\HOTD-Setup\Normal.json`, `Special.json` or `EX.json`. It contains paths only. A deleted/moved dump can be replaced using Browse; a corrupt history file falls back to the usual defaults. Settings and cabinet saves remain in your installed game folder.
+
+## Optional gyro aim (Windows desktop)
+
+Select Gamepad under Input Mode, check Gyro aim, save and restart. Click the right stick to center. Both players can use their sticks as usual. SDL must see the controller's motion sensor. A virtual Xbox controller may hide it.
+
+Set HOTD4_LEGACY_PACING=1 before launching to compare with the previous desktop 60 Hz timer. Remove this environment variable to restore the new timing.
+
+The Performance Log CSV also records input_ms, the accumulated time spent handling input events between recorded presentations. Input and rendering can overlap. Compare spikes in this column with frame_ms and swap_ms.

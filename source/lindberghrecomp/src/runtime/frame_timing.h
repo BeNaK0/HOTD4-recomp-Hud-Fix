@@ -9,6 +9,7 @@
 extern "C" {
 #endif
 extern int frame_timing_on;
+void frame_timing_input(uint64_t ticks);
 void frame_timing_record_swap(unsigned frame, uint64_t ticks, uint64_t frequency, uint64_t swap_ticks);
 void frame_timing_init(const char *backend);
 void frame_timing_record(unsigned frame, uint64_t ticks, uint64_t frequency);

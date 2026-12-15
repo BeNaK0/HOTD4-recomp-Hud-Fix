@@ -515,6 +515,9 @@ static void w_glEnd(CPU *c)
         /* Keep widened quads within the visible viewport. */
         if (box[0] * g_f + s < -0.96f) s = -0.96f - box[0] * g_f;
         if (box[1] * g_f + s >  0.96f) s =  0.96f - box[1] * g_f;
+        // Preserve the original spacing across separate credit digit and label draws.
+        if (g_sprite_layout == HUD_LAYOUT_CREDIT_P1) s = g_f - 1.f;
+        if (g_sprite_layout == HUD_LAYOUT_CREDIT_P2) s = 1.f - g_f;
         memcpy(g_last_box, box, sizeof box);
         g_last_s = s;
         g_last_frame = g_frame;

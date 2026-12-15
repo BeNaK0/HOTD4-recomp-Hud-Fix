@@ -373,6 +373,34 @@ static unsigned g_pad_held;   /* both pads, as cabinet bits */
 #ifdef HOTD4_DESKTOP_PAUSE
 static double gamepad_x[2]={0.5,0.5}, gamepad_y[2]={0.5,0.5};
 static int gamepad_ready[2];
+#if SDL_VERSION_ATLEAST(2,0,14)
+static int gyro_state[2];
+static void gyro_aim(SDL_GameController *pad,int p,double dt)
+{
+    if(!gyro_state[p]){
+        char mode[8];
+        gyro_state[p]=-1;
+        if(input_read("gyro-profile.txt",mode,sizeof mode) && !strcmp(mode,"1")){
+            if(SDL_GameControllerHasSensor(pad,SDL_SENSOR_GYRO) &&
+               SDL_GameControllerSetSensorEnabled(pad,SDL_SENSOR_GYRO,SDL_TRUE)==0)
+                gyro_state[p]=1;
+            fprintf(stderr,"[pad] P%d gyro %s\n",p+1,gyro_state[p]>0?"enabled":"unavailable, using sticks");
+        }
+    }
+    if(gyro_state[p]<0)return;
+    if(SDL_GameControllerGetButton(pad,SDL_CONTROLLER_BUTTON_RIGHTSTICK)){
+        gamepad_x[p]=gamepad_y[p]=0.5;
+        return;
+    }
+    float rate[3];
+    if(SDL_GameControllerGetSensorData(pad,SDL_SENSOR_GYRO,rate,3)!=0 ||
+       !isfinite(rate[0]) || !isfinite(rate[1]))return;
+    if(fabs(rate[1])>0.025)
+        gamepad_x[p]=fmin(1.0,fmax(0.0,gamepad_x[p]-rate[1]*dt*g_win.h/g_win.w));
+    if(fabs(rate[0])>0.025)
+        gamepad_y[p]=fmin(1.0,fmax(0.0,gamepad_y[p]-rate[0]*dt));
+}
+#endif
 static unsigned gamepad_pause_held;
 static Uint64 gamepad_clock;
 
@@ -397,6 +425,9 @@ static void gamepad_aim(SDL_GameController *pad, int player, double dt)
         gamepad_x[player]=fmin(1.0,fmax(0.0,gamepad_x[player]+x*movement*g_win.h/g_win.w));
         gamepad_y[player]=fmin(1.0,fmax(0.0,gamepad_y[player]+y*movement));
     }
+#if SDL_VERSION_ATLEAST(2,0,14)
+    gyro_aim(pad,player,dt);
+#endif
     const int px=(int)lround(gamepad_x[player]*(g_win.w-1));
     const int py=(int)lround(gamepad_y[player]*(g_win.h-1));
     if(player){g_gun2_px=px;g_gun2_py=py;}
@@ -471,6 +502,9 @@ static void pad_event(const SDL_Event *e)
                 g_pad[i] = NULL;
 #ifdef HOTD4_DESKTOP_PAUSE
                 gamepad_ready[i]=0;
+#if SDL_VERSION_ATLEAST(2,0,14)
+                gyro_state[i]=0;
+#endif
 #endif
             }
         }
@@ -1058,6 +1092,7 @@ static void raw_mouse_publish(void)
 static void pump(void)
 {
     SDL_Event e;
+    Uint64 input_begin=frame_timing_on ? SDL_GetPerformanceCounter() : 0;
     fake_keys();
     while (SDL_PollEvent(&e)) {
         switch (e.type) {
@@ -1236,6 +1271,7 @@ static void pump(void)
     keyboard_publish();
 #endif
     if(!input_keyboard_active)pad_poll();
+    if(input_begin)frame_timing_input(SDL_GetPerformanceCounter()-input_begin);
 }
 
 

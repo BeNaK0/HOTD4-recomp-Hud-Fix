@@ -593,9 +593,16 @@ static void h_frame_rate_init(CPU *c)
     // rendering time after the guest's wait does not shift the displayed frame.
     int cutscene = rd32(manager) == 0 && rd32(manager + 0x20) == 1 &&
                    rd32(manager + 0x54) == 10;
-    if (cutscene) wr32(manager + 0x54, 1);
+    int gameplay=0;
+#if !defined(LINDBERGH_OPENXR) && !defined(LINDBERGH_VULKAN)
+    gameplay=rd32(manager)==0 && rd32(manager+0x20)==1 && rd32(manager+0x54)==5;
+    // Keep the 60 Hz simulation. Waiting on the coarse five-tick guest
+    // clock caused a long frame about every 121 presentations.
+    if (getenv("HOTD4_LEGACY_PACING")) gameplay=0;
+#endif
+    if (cutscene || gameplay) wr32(manager + 0x54, 1);
     sync_cutscene_swap(cutscene);
-    host_pace_fps(cutscene ? 30 : 0);
+    host_pace_fps(cutscene ? 30 : gameplay ? 60 : 0);
 }
 
 static void install_cutscene_pacing(void)
@@ -781,6 +788,27 @@ static void h_primitive_draw(CPU *c)
     hud_sprite_layout(previous);
 }
 
+// Rev A reuses this quad for the 512px intermediate passes.
+static HleHandler lifted_effect_vertices;
+static void h_effect_vertices(CPU *c)
+{
+    uint32_t caller=rd32(c->esp-4), v=rd32(c->esp);
+    int w=0,h=0;
+    float xy[4][2];
+    if (v && rd32(c->esp+4)==4 &&
+        (caller==0x08161a79u || caller==0x08161b80u || caller==0x08161c53u))
+        lindbergh_window_size(&w,&h);
+    if(w>0 && h>0) for(unsigned i=0;i<4;i++){
+        memcpy(xy[i],GP(v+i*24),sizeof xy[i]);
+        if(xy[i][0]==1280.f) wrss(v+i*24,(float)w);
+        if(xy[i][1]==768.f) wrss(v+i*24+4,(float)h);
+    }
+    push32(c,caller);
+    lifted_effect_vertices(c);
+    if(w>0 && h>0) for(unsigned i=0;i<4;i++)
+        memcpy(GP(v+i*24),xy[i],sizeof xy[i]);
+}
+
 static void h_sprite_draw(CPU *c)
 {
     uint32_t caller = rd32(c->esp - 4);
@@ -790,6 +818,8 @@ static void h_sprite_draw(CPU *c)
     // CSpriteScreen::Draw submits the boot artwork on the logical sprite canvas.
     if (caller == 0x081571f8u) queuing_layout = HUD_LAYOUT_SPLASH;
     push32(c, caller);
+    if (caller==0x08078acau || caller==0x08078ae3u || caller==0x08078b13u)
+        queuing_layout=c->esi==0x18 ? HUD_LAYOUT_CREDIT_P2 : HUD_LAYOUT_CREDIT_P1;
     lifted_sprite_draw(c);
     queuing_layout = previous;
 }
@@ -923,6 +953,9 @@ static void install_centered_panel(void)
 static void install_wide_hud_layout(void)
 {
     install_centered_panel();
+    const char *vertex="_Z27HyPrimitiveSetTextureVertexPK15KfTextureVertexii";
+    lifted_effect_vertices=dispatch_lifted(guest_symbol(vertex));
+    if(lifted_effect_vertices) guest_override(vertex,h_effect_vertices);
     const char *entry = "_ZN16CNameEntryPlayer4MainEv";
     lifted_name_entry_main = dispatch_lifted(guest_symbol(entry));
     if (lifted_name_entry_main) guest_override(entry, h_name_entry_main);

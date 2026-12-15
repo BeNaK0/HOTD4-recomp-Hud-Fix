@@ -1,11 +1,5 @@
-# HOTD4 v1.3.31
+# HOTD4 v1.3.32
 
-This Windows update improves how the launcher hands off a finished update to the installer.
-
-- A slow confirmation no longer uses up the time allotted for the launcher to close.
-- Separate messages explain whether confirmation was missing or the launcher process stayed open.
-- The installer releases its lock before displaying an error and avoids opening a second launcher on failure.
-
-The installer still waits for approval and for the launcher to exit before replacing files. These changes apply to future updates once this version is installed.
-
-Use **Updates > Download and install**. If your current updater stalls, close the launcher and run **Setup.cmd** from a freshly extracted release ZIP with your original game data and existing installation folder.
+* Adjusted the Chapter 1 transition blur for high resolutions and kept credit digits with their labels in widescreen (#15).
+* Optional gyro aiming for SDL controllers that expose motion sensors. Select Gamepad in Input Mode and enable Gyro aim. Click the right stick to center. Both sticks remain available (#41).
+* Moved the Windows desktop 60 Hz wait to presentation to reduce the recurring two-second hitch (#51). Performance logs now include input_ms.
