@@ -827,15 +827,42 @@ static void h_sprite_draw(CPU *c)
 static void h_hud_sprite_draw(CPU *c)
 {
     uint32_t caller = rd32(c->esp - 4);
-    // CBossBase::Draw submits the label, fill and empty track as separate sprites.
     HudSpriteLayout previous = queuing_layout;
+    uint32_t matrix = c->edx, ox = 0, oy = 0;
+    int restore = 0;
     if (caller == 0x080da291u || caller == 0x080da2a3u || caller == 0x080da2b5u ||
         caller == 0x080da2e2u || caller == 0x080da2f4u)
         queuing_layout = HUD_LAYOUT_BOSS;
-    // CPlayer::Draw submits its grab cross, including the fade-out frames.
+    else if (!screen_four_three && matrix &&
+             (caller == 0x080da483u || caller == 0x080f8319u ||
+              caller == 0x0816542bu || caller == 0x0816541cu || caller == 0x0816540du)) {
+        int w, h;
+        lindbergh_window_size(&w, &h);
+        if (w > 0 && h > 0) {
+            ox = rd32(matrix + 0x30);
+            oy = rd32(matrix + 0x34);
+            union { uint32_t bits; float f; } x = {ox}, y = {oy};
+            if (caller == 0x080da483u || caller == 0x080f8319u) {
+                // Invert the centered HUD mapping only for the camera-projected anchor.
+                x.f = 320.f + (x.f - .5f * w) * 640.f / (.75f * w);
+                y.f *= 480.f / h;
+                queuing_layout = HUD_LAYOUT_CENTER;
+            } else {
+                // Rev A CPlayer::Draw reuses the same matrix for all three sprites.
+                int indicator = caller == 0x0816542bu, grenades = caller == 0x0816541cu;
+                uint32_t player = c->eax - (indicator ? 0x484 : grenades ? 0x3a0 : 0x2bc);
+                int p2 = rd8(player + 0x34) != 0;
+                x.f += (p2 ? -1.f : 1.f) * (indicator ? .006f : grenades ? .010f : .009f) * 640.f / .75f;
+                y.f += (indicator ? -.030f : grenades ? .074f : .045f) * 480.f;
+                queuing_layout = p2 ? HUD_LAYOUT_CREDIT_P2 : HUD_LAYOUT_CREDIT_P1;
+            }
+            wr32(matrix + 0x30, x.bits);
+            wr32(matrix + 0x34, y.bits);
+            restore = 1;
+        }
+    }
     else if (caller == 0x0816542bu) {
-        uint32_t player = c->eax - 0x484;
-        queuing_layout = rd8(player + 0x34) ? HUD_LAYOUT_AMMO_CROSS_P2 : HUD_LAYOUT_AMMO_CROSS_P1;
+        queuing_layout = rd8(c->eax - 0x484 + 0x34) ? HUD_LAYOUT_AMMO_CROSS_P2 : HUD_LAYOUT_AMMO_CROSS_P1;
     }
     // The grab gauge and shake prompt stay on the centered canvas.
     else if (caller == 0x0816bf3au || caller == 0x0816bf49u ||
@@ -864,6 +891,10 @@ static void h_hud_sprite_draw(CPU *c)
     }
     push32(c, caller);
     lifted_boss_sprite_draw(c);
+    if (restore) {
+        wr32(matrix + 0x30, ox);
+        wr32(matrix + 0x34, oy);
+    }
     queuing_layout = previous;
 }
 

@@ -706,10 +706,23 @@ function Show-Hotd4StartMenu {
     $controls.CancelBinding.Add_Click({$bindingState.Capture=-1;$bindingState.Status='Capture cancelled.';& $refreshBindings})
     $controls.ResetBindings.Add_Click({$bindingState.Capture=-1;foreach($row in $catalog){$bindingState.Working[$row[0]]=$row[2]};$bindingState.Status='Default keys restored. Save to apply.';& $refreshBindings})
     $controls.SaveBindings.Add_Click({
-        try{Write-Hotd4Controls $RecompDir $bindingState.Working;$bindingState.Data=Read-Hotd4Controls $RecompDir;$bindingState.Capture=-1;$bindingState.Status='Bindings saved.';& $refreshBindings;& $showPage 'MainPage'}
+        try{Write-Hotd4Controls $RecompDir $bindingState.Working;$bindingState.Data=Read-Hotd4Controls $RecompDir
+            foreach($row in $catalog){
+                if($bindingState.Data.Values[$row[0]] -ne $bindingState.Working[$row[0]]){throw "Could not verify $($row[1]) in controls-profile.txt."}
+            }
+            $bindingState.Capture=-1;$bindingState.Status='Bindings saved.' ;& $refreshBindings;& $showPage 'MainPage'}
         catch{$bindingState.Status=$_.Exception.Message;& $refreshBindings}
     })
-    $controls.BindingsBack.Add_Click({$bindingState.Capture=-1;$bindingState.Data=Read-Hotd4Controls $RecompDir;& $refreshBindings;& $showPage 'OptionsPage'})
+    $controls.BindingsBack.Add_Click({
+        foreach($row in $catalog){
+            if($bindingState.Data.Values[$row[0]] -ne $bindingState.Working[$row[0]]){
+                $answer=[Windows.MessageBox]::Show($window,'Save your changed bindings before going back?','Controls','YesNoCancel','Question')
+                if($answer -eq 'Cancel'){return}
+                if($answer -eq 'Yes'){$controls.SaveBindings.RaiseEvent([Windows.RoutedEventArgs]::new([Windows.Controls.Button]::ClickEvent));return}
+                break
+            }
+        }
+        $bindingState.Capture=-1;$bindingState.Data=Read-Hotd4Controls $RecompDir;& $refreshBindings;& $showPage 'OptionsPage'})
     $window.Add_PreviewMouseDown({param($sender,$eventArgs)
         if($bindingState.Capture -lt 0){return}
         $target=$eventArgs.OriginalSource

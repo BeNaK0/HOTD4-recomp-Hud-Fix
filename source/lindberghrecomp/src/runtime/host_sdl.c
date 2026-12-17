@@ -1095,6 +1095,9 @@ static void pump(void)
     Uint64 input_begin=frame_timing_on ? SDL_GetPerformanceCounter() : 0;
     fake_keys();
     while (SDL_PollEvent(&e)) {
+#ifdef HOTD4_DESKTOP_PAUSE
+        hc_number_row(&e);
+#endif
         switch (e.type) {
         case SDL_CONTROLLERDEVICEADDED:
         case SDL_CONTROLLERDEVICEREMOVED:
@@ -2604,6 +2607,7 @@ static int hotd4_pause_loop(int w, int h)
         for (;;) {
             SDL_Event event;
             if (!SDL_WaitEventTimeout(&event, 50)) continue;
+            hc_number_row(&event);
             int activate = 0, delta = 0, redraw = 0;
             if (event.type == SDL_QUIT) { action = MAIN_MENU; break; }
             if (event.type == SDL_CONTROLLERDEVICEADDED || event.type == SDL_CONTROLLERDEVICEREMOVED)

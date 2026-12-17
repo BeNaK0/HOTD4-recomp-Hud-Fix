@@ -271,3 +271,9 @@ The Performance Log CSV also records input_ms, the accumulated time spent handli
 From v1.3.33, the game updates cabinet memory immediately and writes snapshots in the background. Normal exit waits for outstanding writes. Avoid force-quitting while a save is pending. The existing NVRAM format and file location are unchanged.
 
 For troubleshooting only, set HOTD4_SYNC_NVRAM=1 before launching to compare with the old synchronous save path. Remove the variable to restore background saves. This is independent of HOTD4_LEGACY_PACING.
+
+## Windows desktop controls and widescreen HUD (v1.3.34)
+
+To use **1** for P1 Coin and **2** for P1 Start, bind Coin first and then Start. With the default layout this moves P2 Start to **5**. The top number row and the numeric keypad are separate. Click **Save** in the launcher. Back or Esc asks about unsaved changes after capture ends. The pause menu saves compatible swaps immediately. If an action cannot swap, choose an unused key first.
+
+On 16:9 displays the weak-point target uses its projected screen position. Player labels, grenades and lives use mirrored edge offsets relative to the ammo column. Native 4:3 positioning is unchanged.

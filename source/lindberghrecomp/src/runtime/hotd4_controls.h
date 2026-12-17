@@ -14,6 +14,15 @@ static const wchar_t *hc_label(int id)
     }
     return hc_labels[id];
 }
+// WPF binds D0..D9 by physical position. Match that on layouts whose
+// unshifted number row produces symbols. Leave keypad and synthetic keys alone.
+static void hc_number_row(SDL_Event *event)
+{
+    if(event->type!=SDL_KEYDOWN && event->type!=SDL_KEYUP)return;
+    SDL_Scancode code=event->key.keysym.scancode;
+    if(code>=SDL_SCANCODE_1 && code<=SDL_SCANCODE_0)
+        event->key.keysym.sym=code==SDL_SCANCODE_0?'0':'1'+code-SDL_SCANCODE_1;
+}
 static int hc_loaded,hc_custom,hc_values[HC_COUNT];
 static char hc_path[2048];
 static void hc_init(void)
@@ -52,13 +61,26 @@ static int hc_conflict(int a,int b)
 static int hc_set(int id,int value)
 {
     hc_init();if(id<0||id>=HC_COUNT||(value==0&&id!=HC_P2_GRENADE)||(value<0&&(id<2||id>5)))return -1;
-    for(int i=0;i<HC_COUNT;i++)if(value&&i!=id&&hc_values[i]==value&&hc_conflict(i,id))return i+1;
-    int old=hc_values[id];hc_values[id]=value;char temp[2100];snprintf(temp,sizeof temp,"%s.tmp",hc_path);
-    FILE*f=fopen(temp,"wb");if(!f){hc_values[id]=old;return -2;}
+    // Match launcher swaps, but never introduce a second conflict in another input mode.
+    int owner=-1;
+    for(int i=0;i<HC_COUNT;i++)if(value&&i!=id&&hc_values[i]==value&&hc_conflict(i,id)){
+        if(owner>=0)return i+1;
+        owner=i;
+    }
+    int before[HC_COUNT];memcpy(before,hc_values,sizeof before);
+    if(owner>=0){
+        int previous=hc_values[id];
+        if(!previous||(previous<0&&(owner<2||owner>5)))return owner+1;
+        for(int i=0;i<HC_COUNT;i++)
+            if(i!=owner&&i!=id&&hc_values[i]==previous&&hc_conflict(i,owner))return i+1;
+        hc_values[owner]=previous;
+    }
+    hc_values[id]=value;char temp[2100];snprintf(temp,sizeof temp,"%s.tmp",hc_path);
+    FILE*f=fopen(temp,"wb");if(!f){memcpy(hc_values,before,sizeof before);return -2;}
     fputs("HOTD4-CONTROLS-1\n",f);for(int i=0;i<HC_COUNT;i++)fprintf(f,"%s %d\n",hc_keys[i],hc_values[i]);
     int failed=ferror(f);if(fclose(f))failed=1;
-    if(failed||!MoveFileExA(temp,hc_path,MOVEFILE_REPLACE_EXISTING|MOVEFILE_WRITE_THROUGH)){hc_values[id]=old;return -2;}
-    hc_custom=1;for(int i=0;i<11;i++)settings()->bind[i]=hc_values[i];return 0;
+    if(failed||!MoveFileExA(temp,hc_path,MOVEFILE_REPLACE_EXISTING|MOVEFILE_WRITE_THROUGH)){memcpy(hc_values,before,sizeof before);return -2;}
+    hc_custom=1;for(int i=0;i<11;i++)settings()->bind[i]=hc_values[i];return owner>=0?-3:0;
 }
 static int hc_reset(void)
 {

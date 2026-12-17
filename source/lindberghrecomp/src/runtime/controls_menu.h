@@ -50,6 +50,7 @@ static int controls_event(PauseMenu*m,const SDL_Event*e)
         int clear=m->binding_capture==HC_P2_GRENADE&&value==SDLK_DELETE;
         int result=hc_set(m->binding_capture,clear?0:value);
         if(result==-1)wcscpy(m->binding_message,L"Choose a keyboard key for this action.");
+        else if(result==-3){m->binding_capture=-1;wcscpy(m->binding_message,L"Bindings swapped and saved.");}
         else if(result==-2)wcscpy(m->binding_message,L"Could not save the controls profile. Check the installation folder is writable.");
         else if(result>0)swprintf(m->binding_message,200,L"Already assigned to %ls. Choose another key.",hc_label(result-1));
         else {m->binding_capture=-1;wcscpy(m->binding_message,clear?L"Shortcut cleared.":L"Binding saved.");}
