@@ -1,11 +1,7 @@
-# HOTD4 v1.3.34
+# HOTD4 v1.3.35
 
-Windows desktop update. Thanks to BeNaK0 for the Rev A draw sites and layout measurements, and to iamwgf for sharing a controls profile.
+**Low Latency Mode** is now available on Windows desktop. Open the launcher's input settings, tick **Low Latency Mode** next to V-Sync, save and restart the game. The choice is saved and defaults to off. VR timing is unchanged.
 
-- [#14](https://github.com/davidptrssvea/HOTD4-recomp/issues/14) Correct widescreen positioning for the boss and Chapter 3 projectile weak-point markers. The change only affects drawing. Hit detection is unchanged.
-- [#16](https://github.com/davidptrssvea/HOTD4-recomp/issues/16) Align P1 and P2 labels, grenades and lives with their ammo columns in 16:9. Keep the existing 4:3 layout.
-- [#43](https://github.com/davidptrssvea/HOTD4-recomp/issues/43) The pause menu now swaps compatible occupied keys. The launcher checks saved bindings and asks before leaving with unsaved edits via Back or Esc. Number-row keys follow the same physical positions in both menus and gameplay. Keypad keys remain separate.
+The runtime checks for fresh input just before the game reads the cabinet controls. Median time from a scheduled simulated mouse press to that read fell from **15.8 ms to 8.7 ms** in our local test (87 presses with the mode off, 87 with it on, targeting 60 fps). This measures software input timing only. Physical light gun and display latency are outside the test.
 
-Existing profiles are preserved. To change the defaults, bind P1 Coin to 1, then P1 Start to 2 and save. This moves P2 Start to 5.
-
-Tested in Chapter 1 with two players and checked both marker transforms in automated tests. In-fight confirmation on Justice and the Chapter 3 projectile is still welcome.
+Use the built-in updater or download the Local Builder ZIP. You still need your own arcade dump.
