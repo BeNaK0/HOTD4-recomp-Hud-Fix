@@ -1,7 +1,7 @@
-# HOTD4 v1.3.35
+# HOTD4 v1.3.36
 
-**Low Latency Mode** is now available on Windows desktop. Open the launcher's input settings, tick **Low Latency Mode** next to V-Sync, save and restart the game. The choice is saved and defaults to off. VR timing is unchanged.
+**RecompLauncher for Windows** now has separate installation and Play steps. Easy Setup builds from your extracted Rev. A dump under `recompdata/HOTD4-PC`. Play opens the HOTD 4 menu. Use `--no-launcher` for direct game launch.
 
-The runtime checks for fresh input just before the game reads the cabinet controls. Median time from a scheduled simulated mouse press to that read fell from **15.8 ms to 8.7 ms** in our local test (87 presses with the mode off, 87 with it on, targeting 60 fps). This measures software input timing only. Physical light gun and display latency are outside the test.
+If Play keeps opening Setup on an existing installation, use **Manage > Set Game Executable** and select the installed `HOTD4-PC/Play HOTD4.exe`. This keeps your current settings and saves. The standalone launcher updater updates your installed game only. To get the new RecompLauncher profile, update the builder package in RecompLauncher.
 
-Use the built-in updater or download the Local Builder ZIP. You still need your own arcade dump.
+Manual installation with Setup.cmd is still supported. No game files are included.
