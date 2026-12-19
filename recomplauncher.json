@@ -1,0 +1,26 @@
+{
+  "$schema": "https://recomplauncher.com/schema/recomplauncher.json",
+  "format": 1,
+  "repo": "davidptrssvea/HOTD4-recomp",
+  "name": "The House of the Dead 4",
+  "inputs": [{
+    "id": "game",
+    "role": "game",
+    "label": "Extracted HOTD 4 Rev. A arcade dump",
+    "help": "Select disk0 containing elf/hod4M.elf or hod4prog/hod4M.elf.",
+    "formats": [{"type":"folder"}]
+  }],
+  "prepare": {
+    "program": ["Setup.cmd"],
+    "args": ["-RecompPrepare"],
+    "env": {"HOTD4_PREPARE_DUMP":"{input:game}"},
+    "label": "Build HOTD 4 from your arcade dump",
+    "done": [
+      "{data}/HOTD4-PC/local-build.json",
+      "{data}/HOTD4-PC/Play HOTD4.exe",
+      "{data}/HOTD4-PC/Play HOTD4.cmd",
+      "{data}/HOTD4-PC/HOTD4_Recomp/hotd4-desktop.exe"
+    ]
+  },
+  "start": {"program":["Play HOTD4.cmd"]}
+}

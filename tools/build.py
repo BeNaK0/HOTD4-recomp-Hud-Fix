@@ -204,6 +204,7 @@ def main():
        '/out:'+str(out/name).replace('/', '\\'),str(ROOT/'tools/windows-launcher.cs').replace('/', '\\')])
  if not a.stage_update:
   (out/'dump-path.txt').write_text(str(localdump),encoding='utf-8')
+ if not a.stage_update and not os.getenv('HOTD4_PREPARE_DUMP'):
   try:
    run(['powershell.exe','-NoProfile','-ExecutionPolicy','Bypass','-File',app/'hotd-game-library.ps1','-RegisterOnly','-LibraryRecompDir',app,'-LibraryGame','Normal'])
   except subprocess.CalledProcessError:

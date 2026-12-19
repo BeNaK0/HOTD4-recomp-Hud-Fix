@@ -1,5 +1,5 @@
 ﻿[CmdletBinding()]
-param([string]$DumpPath,[string]$InstallDir,[string]$ToolchainPath,[int]$Jobs=0,[switch]$ValidateOnly,[switch]$NoDownload,[switch]$OpenXR,[switch]$RepairTools,[switch]$StageUpdate)
+param([string]$DumpPath,[string]$InstallDir,[string]$ToolchainPath,[int]$Jobs=0,[switch]$ValidateOnly,[switch]$NoDownload,[switch]$OpenXR,[switch]$RepairTools,[switch]$StageUpdate,[switch]$RecompPrepare)
 $ErrorActionPreference='Stop'
 $ProgressPreference='SilentlyContinue'
 [Net.ServicePointManager]::SecurityProtocol=[Net.SecurityProtocolType]::Tls12
@@ -24,6 +24,11 @@ try {
     }
     . (Join-Path $PSScriptRoot 'tools\setup_support.ps1')
     Set-BuilderPhase '1/6 Package and dump verification'
+    if($RecompPrepare){
+        if(!$env:HOTD4_PREPARE_DUMP -or !$env:RECOMPLAUNCHER_DATA){throw 'Easy Setup requires a dump folder and RecompLauncher data directory.'}
+        $DumpPath=$env:HOTD4_PREPARE_DUMP
+        $InstallDir=Join-Path $env:RECOMPLAUNCHER_DATA 'HOTD4-PC'
+    }
     $interactive = !$DumpPath
     if($interactive){
         . (Join-Path $PSScriptRoot 'tools/setup_paths.ps1')
@@ -183,7 +188,7 @@ try {
         Write-Warning 'The game was installed, but the optional menu background could not be rendered. See HOTD4_Recomp\menu-background.log. Run Setup again to retry; the plain menu remains available.'
     }
     if($OpenXR){Write-Host "VR launcher: $(Join-Path $InstallDir 'Play HOTD4 (VR OpenXR).cmd')"}
-    if(!$StageUpdate){
+    if(!$StageUpdate -and !$RecompPrepare){
         . (Join-Path $PSScriptRoot 'tools/setup_paths.ps1')
         Save-BuilderPathHistory 'Normal' $dump $InstallDir
     }

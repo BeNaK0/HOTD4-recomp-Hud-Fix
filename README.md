@@ -6,6 +6,12 @@ In the Windows desktop launcher, choose **Gamepad (P1 + P2)** in **Settings → 
 
 Download and extract **HOTD4-Local-Builder-v*.zip** from the [latest release](https://github.com/davidptrssvea/HOTD4-recomp/releases/latest). Run **Setup.cmd**, select your own extracted arcade dump, then wait for the local build. Open **HOTD4-PC\Play HOTD4.exe** for the graphical menu or **Model Viewer.exe** to go directly to the viewer. All menus are in English.
 
+### RecompLauncher on Windows
+
+Use Easy Setup and select the extracted arcade dump (the disk0 folder). Setup builds the game under `recompdata/HOTD4-PC`. After the build completes, Play opens the HOTD 4 menu. Use `--no-launcher` to skip the menu.
+
+If you selected `Setup.cmd` as the game program in an older installation, use **Manage > Set Game Executable** to select the installed `Play HOTD4.exe` instead. For a manual installation this is normally in `HOTD4-PC` next to the builder. Keep using your existing installation folder if you want to keep its settings and saves. Running Setup.cmd yourself still opens the installer.
+
 To update, extract the new builder and run `Setup.cmd -InstallDir "C:\Path\To\HOTD4-PC"`, using your existing installation path. Select the same arcade dump when prompted. This keeps your settings, cabinet saves and trophies.
 
 

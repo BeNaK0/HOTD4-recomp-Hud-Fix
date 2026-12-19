@@ -6,8 +6,12 @@
       "sha256": "5ca7b826b6fe4dbfe90a628c92241a73bf0f81c3f47025495e5370fe0bc908d2"
     },
     {
+      "path": "Play HOTD4.cmd",
+      "sha256": "9412eb62815fbea38e322ab59314678c99209a1224bf744dece15307b4bef0e4"
+    },
+    {
       "path": "README.md",
-      "sha256": "548183bd77c798f48da4c0a4e60ceaac69bace9d4d0e3979314f64643dd3fdbe"
+      "sha256": "17586a160a4a0992be93e5ef0c52cb532f0837160d09594ac312670bb2c8cf59"
     },
     {
       "path": "RELEASE-NOTES.md",
@@ -15,11 +19,15 @@
     },
     {
       "path": "Setup.cmd",
-      "sha256": "d07dcb3fbb6bf5d280d8d7e90d660e81018afe21a2f4163a8740bd5bd30ad45f"
+      "sha256": "125957471ac1272e6cf61cd2fc47072496b9e3fba77db61efc0feeae0935296c"
+    },
+    {
+      "path": "recomplauncher.json",
+      "sha256": "0ca2750be46c0abbc61f5731c383a4cfd86ef5a01692c2306905c596eee8aa58"
     },
     {
       "path": "setup.ps1",
-      "sha256": "9f7d5fab67f277d506a272b2627c98d25deb7526e8e9c4e48cf0388db3cc107e"
+      "sha256": "b4a7eb4259197758cdf7ed7f23b085c82cbe725d4ef311e5d9be3b23dd0ab593"
     },
     {
       "path": "source/CMakeLists.txt",
@@ -571,7 +579,7 @@
     },
     {
       "path": "tools/build.py",
-      "sha256": "70e4dff632febe8c671646cd8a4a1b29d7833239de536c34294081d4c166f9d9"
+      "sha256": "f44311a55b1cbe730fe03b5dfe51672f2ac847ac22aec60fc7703400b2759f8b"
     },
     {
       "path": "tools/build_support.py",
