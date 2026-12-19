@@ -51,6 +51,23 @@ foreach($encoding in [Text.Encoding]::ASCII,[Text.Encoding]::Unicode){
     if((Get-BuilderToolProblems $compat) -notmatch 'SDL3.dll'){throw 'Compatibility layer accepted without SDL3'}
 }
 if(!(Get-BuilderToolProblems (Join-Path $test 'empty-cache'))){throw 'Missing toolchain was accepted'}
+# An incomplete CMake installation must never count as a usable OpenXR SDK.
+$xr=Join-Path $test 'openxr'
+$fixture=@('bin/libopenxr_loader.dll','lib/libopenxr_loader.dll.a','include/openxr/openxr.h',
+    'include/openxr/openxr_platform.h','lib/cmake/openxr/OpenXRConfig.cmake',
+    'lib/cmake/openxr/OpenXRTargets.cmake','lib/cmake/openxr/OpenXRTargets-release.cmake')
+foreach($part in $fixture){
+    $path=Join-Path $xr "mingw64/$part"
+    [void][IO.Directory]::CreateDirectory((Split-Path $path))
+    [IO.File]::WriteAllText($path,'fixture')
+}
+$count=$script:downloads
+Install-BuilderOpenXR $xr -NoDownload
+[IO.File]::Delete((Join-Path $xr 'mingw64/bin/libopenxr_loader.dll'))
+Assert-Throws {Install-BuilderOpenXR $xr -NoDownload} 'no verified archive'
+[IO.File]::WriteAllText((Join-Path $xr 'mingw-w64-x86_64-openxr-sdk-1.1.62-1-any.pkg.tar.zst'),'corrupt')
+Assert-Throws {Install-BuilderOpenXR $xr -NoDownload} 'no verified archive'
+if($count -ne $script:downloads){throw 'Offline OpenXR check tried the network'}
 Write-Host 'PASS: pinned fallback/retries, offline reuse, cache preservation, locks, stderr/exit status, writable accented paths, protected folders and missing tools.'
 # GitHub's PowerShell wrapper forwards LASTEXITCODE from the deliberately
 # failing native-command fixture unless the successful test exits explicitly.

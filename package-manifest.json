@@ -11,7 +11,7 @@
     },
     {
       "path": "README.md",
-      "sha256": "17586a160a4a0992be93e5ef0c52cb532f0837160d09594ac312670bb2c8cf59"
+      "sha256": "aca0638ca87598c06d5e362049cfbb2d3c4769465ac3e846a6b384dc1494c0db"
     },
     {
       "path": "RELEASE-NOTES.md",
@@ -27,7 +27,7 @@
     },
     {
       "path": "setup.ps1",
-      "sha256": "b4a7eb4259197758cdf7ed7f23b085c82cbe725d4ef311e5d9be3b23dd0ab593"
+      "sha256": "4ff32549a0e29f3995d2cbbd896680f1b0f2c2f5f5cb28f9215251f03a0cdec5"
     },
     {
       "path": "source/CMakeLists.txt",
@@ -615,7 +615,7 @@
     },
     {
       "path": "tools/setup_support.ps1",
-      "sha256": "8704285e6ec33e2edeecf8eb5392f13372ce7b6ec68feacf4133afaaa494d5dd"
+      "sha256": "08d96f9c89ef98e3929ef431745d8b8f88b661d4f12db3581081410590b66011"
     },
     {
       "path": "tools/windows-launcher.cs",

@@ -124,3 +124,34 @@ function Set-BuilderPhase {
     $script:setupPhase=$Name
     Write-Host "`n=== $Name ==="
 }
+
+function Install-BuilderOpenXR {
+    param([string]$Toolchain,[switch]$NoDownload)
+    $required=@('bin/libopenxr_loader.dll','lib/libopenxr_loader.dll.a','include/openxr/openxr.h',
+                'include/openxr/openxr_platform.h','lib/cmake/openxr/OpenXRConfig.cmake',
+                'lib/cmake/openxr/OpenXRTargets.cmake','lib/cmake/openxr/OpenXRTargets-release.cmake')
+    $prefix=Join-Path $Toolchain 'mingw64'
+    $missing=@($required | Where-Object { ![IO.File]::Exists((Join-Path $prefix $_)) })
+    if(!$missing.Count){return}
+
+    # MINGW64 dropped OpenXR from its package index. Keep the matching ABI and let
+    # pacman track the verified package, including its loader and license files.
+    $name='mingw-w64-x86_64-openxr-sdk-1.1.62-1-any.pkg.tar.zst'
+    $archive=Join-Path $Toolchain $name
+    $hash='B8D663A27DC91AD5FD5918E0F8ACDD3509D63AAB2BD26389328C66FFEAABAD7B'
+    $size=2019137
+    if($NoDownload){
+        if(![IO.File]::Exists($archive) -or ([IO.FileInfo]$archive).Length -ne $size -or (Get-Sha256 $archive) -ne $hash){
+            throw 'OpenXR SDK is incomplete and no verified archive is cached. Run without -NoDownload.'
+        }
+    }else{
+        Get-VerifiedBuilderArchive -Destination $archive -ExpectedHash $hash -ExpectedSize $size -Urls @(
+            "https://repo.msys2.org/mingw/mingw64/$name",
+            "https://mirror.msys2.org/mingw/mingw64/$name")
+    }
+    Write-Host 'Installing verified OpenXR SDK 1.1.62 for MINGW64...'
+    Invoke-Checked (Join-Path $Toolchain 'usr/bin/bash.exe') @('--login','-c',"pacman -U --noconfirm /$name")
+    foreach($item in $required){
+        if(![IO.File]::Exists((Join-Path $prefix $item))){throw "OpenXR installation incomplete: $item"}
+    }
+}
