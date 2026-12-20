@@ -35,6 +35,8 @@ def generate(app,dump,frame=1220):
   try:
    result=subprocess.run([str(app/'hotd4-desktop.exe'),str(elf)],cwd=temp,env=env,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,timeout=180,creationflags=flags)
    log=result.stdout.decode('utf-8','replace');(app/'menu-background.log').write_text(log,encoding='utf-8')
+   if result.returncode & 0xffffffff == 0xc0000142:
+    raise RuntimeError('Windows DLL initialization failed (0xC0000142). Run the latest Setup.cmd to repair the runtime. SDL2.dll present: %s, SDL3.dll present: %s (only required by sdl2-compat).' % ((app/'SDL2.dll').is_file(), (app/'SDL3.dll').is_file()))
    if result.returncode:raise RuntimeError('Local renderer exited with code '+str(result.returncode))
    if '[practice] start chapter 1' not in log or '[shot] frame '+str(frame) not in log:raise RuntimeError('Menu scene was not reached')
    ppm_to_bmp(temp/'frame.ppm',temp/'frame.bmp')

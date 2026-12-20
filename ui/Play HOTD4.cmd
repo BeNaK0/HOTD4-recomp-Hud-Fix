@@ -218,6 +218,15 @@ function Invoke-Hotd4 {
                 }
             } while ($exitCode -eq 74)
             if ($exitCode -ne 0) {
+                if ($exitCode -eq -1073741502 -or $exitCode -eq 3221225794) {
+                    [Console]::Error.WriteLine('Windows DLL initialization failed (0xC0000142). Run the latest Setup.cmd against this installation to repair bundled libraries.')
+                    foreach ($dll in 'SDL2.dll','SDL3.dll') {
+                        $path = Join-Path $recompDir $dll
+                        $info = if (Test-Path -LiteralPath $path) { (Get-Item -LiteralPath $path).Length.ToString() + ' bytes' } else { 'not present' }
+                        [Console]::Error.WriteLine("$dll = $info")
+                    }
+                    [Console]::Error.WriteLine('Native SDL2 builds do not require SDL3.dll. Please include menu-background.log with your report.')
+                }
                 [Console]::Error.WriteLine("HOTD4 exited with code $exitCode.")
             }
         } finally {

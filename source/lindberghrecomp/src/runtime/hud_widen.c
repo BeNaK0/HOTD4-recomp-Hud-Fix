@@ -39,7 +39,7 @@
 enum { HUD_PLAYER_SPRITES = 15, HUD_ARCADE_TEXT = 16 };
 static int g_render_env = -1;
 static HudSpriteLayout g_sprite_layout;
-static unsigned g_wide_canvas_frame = ~0u;
+static unsigned g_route_frame = ~0u, g_native_aim_frame = ~0u;
 static float g_hud_scale;
 static int g_hud_scale_set;
 
@@ -79,30 +79,50 @@ HudSpriteLayout hud_sprite_layout(HudSpriteLayout layout)
 }
 
 extern unsigned g_frame;
+
+int hud_has_native_aim(void)
+{
+    return g_native_aim_frame == g_frame;
+}
 static float g_f;
 
-void hud_wide_canvas_mark(void)
+void hud_route_mark(void)
 {
-    g_wide_canvas_frame = g_frame;
+    g_route_frame = g_frame;
 }
 
-static int wide_canvas_active(void)
+static int route_layout_active(void)
 {
     // The game's sprite commands are queued and submitted later by RenderEnv.
-    return g_wide_canvas_frame == g_frame && g_render_env == HUD_PLAYER_SPRITES;
+    return g_route_frame == g_frame && g_render_env == HUD_PLAYER_SPRITES;
 }
 static int (*g_anchored)(void);
+static void scale_player_viewport(const GLint vp[4], int right)
+{
+    float side = right ? 0.98f : 0.02f;
+    int width = (int)lroundf(vp[2] * g_hud_scale);
+    int height = (int)lroundf(vp[3] * g_hud_scale);
+    glViewport(vp[0] + (int)lroundf((vp[2] - width) * side),
+               vp[1] + (int)lroundf((vp[3] - height) * 0.03f), width, height);
+}
+
+static int player_hud_viewport(GLint vp[4])
+{
+    if (route_layout_active() || g_render_env != HUD_PLAYER_SPRITES || g_hud_scale <= 0 || g_hud_scale == 1)
+        return 0;
+    GLint framebuffer;
+    glGetIntegerv(GL_FRAMEBUFFER_BINDING, &framebuffer);
+    if (framebuffer) return 0;
+    glGetIntegerv(GL_VIEWPORT, vp);
+    return vp[2] > 0 && vp[3] > 0;
+}
+
 int hud_custom_draw_viewport(int viewport[4])
 {
     /* The ammunition models are drawn as indexed geometry in the separate
      * player UI pass. Scale them in screen space, around the player's edge. */
-    if (wide_canvas_active() || g_render_env != HUD_PLAYER_SPRITES || g_hud_scale <= 0 || g_hud_scale == 1)
-        return 0;
-
-    GLint framebuffer, vp[4];
-    glGetIntegerv(GL_FRAMEBUFFER_BINDING, &framebuffer);
-    glGetIntegerv(GL_VIEWPORT, vp);
-    if (framebuffer || vp[2] <= 0 || vp[3] <= 0) return 0;
+    GLint vp[4];
+    if (!player_hud_viewport(vp)) return 0;
 
     GLfloat projection[16], modelview[16];
     glGetFloatv(GL_PROJECTION_MATRIX, projection);
@@ -112,12 +132,8 @@ int hud_custom_draw_viewport(int viewport[4])
         clip_x += projection[4 * col] * modelview[12 + col];
         clip_w += projection[4 * col + 3] * modelview[12 + col];
     }
-    float side = signbit(clip_x) == signbit(clip_w) ? 0.98f : 0.02f;
-    int width = (int)lroundf(vp[2] * g_hud_scale);
-    int height = (int)lroundf(vp[3] * g_hud_scale);
     memcpy(viewport, vp, sizeof vp);
-    glViewport(vp[0] + (int)lroundf((vp[2] - width) * side),
-               vp[1] + (int)lroundf((vp[3] - height) * 0.03f), width, height);
+    scale_player_viewport(vp, signbit(clip_x) == signbit(clip_w));
     return 1;
 }
 
@@ -168,12 +184,21 @@ static void push(int op, GLenum target, float a, float b, float cc, float d)
     o->op = op; o->target = target; o->v[0] = a; o->v[1] = b; o->v[2] = cc; o->v[3] = d;
 }
 
+static int ammo_cross_active(void)
+{
+    return g_sprite_layout == HUD_LAYOUT_AMMO_CROSS_P1 || g_sprite_layout == HUD_LAYOUT_AMMO_CROSS_P2;
+}
+
+static int centered_canvas(void)
+{
+    return g_sprite_layout == HUD_LAYOUT_WIDE || g_sprite_layout == HUD_LAYOUT_GRAB || g_sprite_layout == HUD_LAYOUT_SPLASH ||
+           g_sprite_layout == HUD_LAYOUT_CENTER || g_sprite_layout == HUD_LAYOUT_NAME_ENTRY_AIM ||
+           g_sprite_layout == HUD_LAYOUT_WARNING;
+}
+
 static void w_glBegin(CPU *c)
 {
-    int fixed_canvas = g_sprite_layout == HUD_LAYOUT_GRAB ||
-                       g_sprite_layout == HUD_LAYOUT_SPLASH ||
-                       g_sprite_layout == HUD_LAYOUT_CENTER || g_sprite_layout == HUD_LAYOUT_WIDE;
-    if (g_f > 0 && (g_mv_identity || wide_canvas_active() || fixed_canvas) && A32(0) == GL_QUADS) {
+    if (g_f > 0 && (g_mv_identity || route_layout_active() || centered_canvas() || ammo_cross_active()) && A32(0) == GL_QUADS) {
         g_recording = 1; g_nops = 0; g_overflow = 0; g_prim = A32(0);
         return;
     }
@@ -403,16 +428,28 @@ static void w_glEnd(CPU *c)
 
     GLfloat p[16];
     glGetFloatv(GL_PROJECTION_MATRIX, p);
-    int wide_canvas = wide_canvas_active() || g_sprite_layout == HUD_LAYOUT_WIDE;
-    if (wide_canvas || g_sprite_layout == HUD_LAYOUT_GRAB || g_sprite_layout == HUD_LAYOUT_SPLASH || g_sprite_layout == HUD_LAYOUT_CENTER) {
-        // Full-screen overlays and route selection share the whole viewport.
-        // Other fixed canvases preserve the shape of their original artwork.
-        float fit_x = wide_canvas ? 1.0f : g_f;
+    int route = route_layout_active();
+    int ammo_cross = ammo_cross_active();
+    if (g_sprite_layout == HUD_LAYOUT_NAME_ENTRY_AIM) g_native_aim_frame = g_frame;
+    if (route || ammo_cross || centered_canvas()) {
+        // Keep the grab cross on the ammo's canvas and transform it as one sprite.
+        // Its 4:3 artwork already has padding, so grow it only by the width added
+        // for widescreen to cover the taller stack above the life indicators.
+        float fit_x = route || ammo_cross || g_sprite_layout == HUD_LAYOUT_WIDE ? 1.0f : g_f;
+        float fit_y = ammo_cross ? 2.0f - g_f : 1.0f;
+        // Restore the warning's width uniformly about screen center. At 4:3
+        // g_f is one, so the original composition is unchanged.
+        if (g_sprite_layout == HUD_LAYOUT_WARNING && !route && g_f > 0) {
+            fit_x = 1.0f;
+            fit_y = 1.0f / g_f;
+        }
         for (int col = 0; col < 4; ++col) {
             p[col * 4] = fit_x * (g_lx * p[col * 4] + g_lox * p[col * 4 + 3]);
-            p[col * 4 + 1] = g_ly * p[col * 4 + 1] + g_loy * p[col * 4 + 3];
+            p[col * 4 + 1] = fit_y * (g_ly * p[col * 4 + 1] + g_loy * p[col * 4 + 3]);
         }
-        GLint mode;
+        GLint vp[4], mode;
+        int scale_viewport = ammo_cross && player_hud_viewport(vp);
+        if (scale_viewport) scale_player_viewport(vp, g_sprite_layout == HUD_LAYOUT_AMMO_CROSS_P2);
         glGetIntegerv(GL_MATRIX_MODE, &mode);
         glMatrixMode(GL_PROJECTION);
         glPushMatrix();
@@ -421,6 +458,7 @@ static void w_glEnd(CPU *c)
         glMatrixMode(GL_PROJECTION);
         glPopMatrix();
         glMatrixMode((GLenum)mode);
+        if (scale_viewport) glViewport(vp[0], vp[1], vp[2], vp[3]);
         return;
     }
     float box[4] = { 1e9f, -1e9f, 1e9f, -1e9f };
@@ -471,24 +509,15 @@ static void w_glEnd(CPU *c)
         return;
     }
 
-    int result_panel = g_sprite_layout == HUD_LAYOUT_RESULT_LEFT || g_sprite_layout == HUD_LAYOUT_RESULT_RIGHT;
-    int score_row = g_sprite_layout == HUD_LAYOUT_SCORE_LEFT || g_sprite_layout == HUD_LAYOUT_SCORE_RIGHT;
     float s = 0;
-    if (result_panel || score_row || g_sprite_layout == HUD_LAYOUT_CREDIT_LEFT || g_sprite_layout == HUD_LAYOUT_CREDIT_RIGHT) {
-        // Give each group a common offset. Clamping the score glyphs
-        // individually can make adjacent digits land on top of one another.
-        int left = g_sprite_layout == HUD_LAYOUT_CREDIT_LEFT ||
-                   g_sprite_layout == HUD_LAYOUT_RESULT_LEFT ||
-                   g_sprite_layout == HUD_LAYOUT_SCORE_LEFT;
-        if (g_anchored && g_anchored()) {
-            float edge = 1.0f - g_f;
-            if (score_row) edge -= 0.04f; // Inset the whole row by 2% of the frame.
-            // Leave room for both players' full life displays.
-            if (g_render_env == HUD_ARCADE_TEXT &&
-                (g_sprite_layout == HUD_LAYOUT_CREDIT_LEFT || g_sprite_layout == HUD_LAYOUT_CREDIT_RIGHT))
-                edge -= 0.08f;
-            s = left ? -edge : edge;
-        }
+    const int score = g_sprite_layout == HUD_LAYOUT_SCORE_P1 || g_sprite_layout == HUD_LAYOUT_SCORE_P2;
+    const int credit = g_sprite_layout == HUD_LAYOUT_CREDIT_P1 || g_sprite_layout == HUD_LAYOUT_CREDIT_P2;
+    if (score || credit) {
+        // Apply one offset to every glyph in a row, including bell multipliers.
+        float edge = 1.f - g_f;
+        if (score) edge = fmaxf(0.f, edge - .04f);
+        if (credit && g_render_env == HUD_ARCADE_TEXT) edge = fmaxf(0.f, edge - .08f);
+        s = (g_sprite_layout == HUD_LAYOUT_SCORE_P1 || g_sprite_layout == HUD_LAYOUT_CREDIT_P1) ? -edge : edge;
     } else if (g_sprite_layout != HUD_LAYOUT_BOSS) {
         s = place(box);
         /* Keep widened quads within the visible viewport. */
@@ -503,9 +532,7 @@ static void w_glEnd(CPU *c)
     if (g_hud_scale > 0 && (g_render_env == HUD_PLAYER_SPRITES || g_render_env == HUD_ARCADE_TEXT)) {
         scale = g_hud_scale;
         anchor_x = s < -0.05f ? -0.96f : s > 0.05f ? 0.96f : 0.0f;
-        // Tall result cards scale vertically around the middle of the frame.
-        if (!result_panel)
-            anchor_y = score_row || g_sprite_layout == HUD_LAYOUT_BOSS ? 0.94f : -0.94f;
+        anchor_y = g_sprite_layout == HUD_LAYOUT_BOSS ? 0.94f : -0.94f;
     }
     float tx = scale * (g_f * lox + s) + (1.0f - scale) * anchor_x;
     float ty = scale * loy + (1.0f - scale) * anchor_y;

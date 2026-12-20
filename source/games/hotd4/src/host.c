@@ -593,9 +593,16 @@ static void h_frame_rate_init(CPU *c)
     // rendering time after the guest's wait does not shift the displayed frame.
     int cutscene = rd32(manager) == 0 && rd32(manager + 0x20) == 1 &&
                    rd32(manager + 0x54) == 10;
-    if (cutscene) wr32(manager + 0x54, 1);
+    int gameplay=0;
+#if !defined(LINDBERGH_OPENXR) && !defined(LINDBERGH_VULKAN)
+    gameplay=rd32(manager)==0 && rd32(manager+0x20)==1 && rd32(manager+0x54)==5;
+    // Keep the 60 Hz simulation. Waiting on the coarse five-tick guest
+    // clock caused a long frame about every 121 presentations.
+    if (getenv("HOTD4_LEGACY_PACING")) gameplay=0;
+#endif
+    if (cutscene || gameplay) wr32(manager + 0x54, 1);
     sync_cutscene_swap(cutscene);
-    host_pace_fps(cutscene ? 30 : 0);
+    host_pace_fps(cutscene ? 30 : gameplay ? 60 : 0);
 }
 
 static void install_cutscene_pacing(void)
@@ -628,7 +635,7 @@ enum {
     PLAYER_RELOAD_TIME = 0x284,
     SPRITE_FRAME = 0x28
 };
-extern void hud_wide_canvas_mark(void);
+extern void hud_route_mark(void);
 static HleHandler lifted_player_sound, lifted_sprite_next, lifted_sprite_draw, lifted_resolution;
 
 static void h_player_sound(CPU *c)
@@ -710,7 +717,7 @@ static unsigned hud_primitive_count;
 static struct {
     uint32_t work;
     HudSpriteLayout layout;
-} hud_primitives[256]; // Two result cards can submit separate primitives per glyph.
+} hud_primitives[256]; // Name entry and rankings can queue many separate glyphs.
 static HudSpriteLayout queuing_layout;
 static HleHandler lifted_font_clear, lifted_font_draw, lifted_font_ctor;
 static uint32_t subtitle_fonts[32];
@@ -781,183 +788,17 @@ static void h_primitive_draw(CPU *c)
     hud_sprite_layout(previous);
 }
 
-static void h_sprite_draw(CPU *c)
-{
-    uint32_t caller = rd32(c->esp - 4);
-    // Route selection and name entry map both guns across the full sprite canvas.
-    if (caller == 0x081800b1u || caller == 0x081605d7u ||
-        caller == 0x081605f0u || caller == 0x08160614u)
-        hud_wide_canvas_mark();
-    HudSpriteLayout previous = queuing_layout;
-    // CSpriteScreen::Draw submits the boot artwork on the logical sprite canvas.
-    if (caller == 0x081571f8u) queuing_layout = HUD_LAYOUT_SPLASH;
-    // Result and final ranking screens use the same full-screen tiled grid.
-    else if (caller == 0x08171b5fu || caller == 0x0816a24fu)
-        queuing_layout = HUD_LAYOUT_WIDE;
-    else if (caller == 0x0816a26au) // Player ranking title
-        queuing_layout = HUD_LAYOUT_CENTER;
-    // CCreditMgr::Draw queues each player's labels and digits separately.
-    // ESI is the player offset in the digit table (0 for P1, 0x18 for P2).
-    else if (caller == 0x08078acau || caller == 0x08078ae3u || caller == 0x08078b13u)
-        queuing_layout = c->esi ? HUD_LAYOUT_CREDIT_RIGHT : HUD_LAYOUT_CREDIT_LEFT;
-    // CPlayer::Draw queues the score digits from right to left.
-    else if (caller == 0x08165581u)
-        queuing_layout = rd8(c->esi + PLAYER_INDEX) == 1 ? HUD_LAYOUT_SCORE_RIGHT : HUD_LAYOUT_SCORE_LEFT;
-    push32(c, caller);
-    lifted_sprite_draw(c);
-    queuing_layout = previous;
-}
-
-static int weapon_disabled_player = -1;
-
-static int draw_inventory_sprite(CPU *c, uint32_t caller)
-{
-    // CPlayer::Draw submits these sprites with an identity matrix. The
-    // offsets are fractions of the final frame relative to the arcade HUD.
-    uint32_t sprite_offset;
-    float x, y;
-    switch (caller) {
-    case 0x0816540du: // Life
-        sprite_offset = 0x2bc;
-        x = 0.009f;
-        y = 0.045f;
-        break;
-    case 0x0816541cu: // Grenades
-        sprite_offset = 0x3a0;
-        x = 0.010f;
-        y = 0.074f;
-        break;
-    case 0x0816542bu: // Player indicator
-        sprite_offset = 0x484;
-        x = 0.006f;
-        y = -0.030f;
-        break;
-    default:
-        return 0;
-    }
-
-    unsigned player = rd8(c->eax - sprite_offset + PLAYER_INDEX);
-    if (player >= 2) return 0;
-
-    void *translation = GP(c->edx + 0x30);
-    float saved[2];
-    memcpy(saved, translation, sizeof saved);
-    // Convert to logical sprite coordinates before the 0.75x HUD fit.
-    const float moved[2] = {
-        saved[0] + (player ? -x : x) * (640.0f / 0.75f),
-        saved[1] + y * 480.0f
-    };
-    memcpy(translation, moved, sizeof moved);
-    HudSpriteLayout previous = queuing_layout;
-    queuing_layout = player ? HUD_LAYOUT_CREDIT_RIGHT : HUD_LAYOUT_CREDIT_LEFT;
-    push32(c, caller);
-    const int previous_weapon_player = weapon_disabled_player;
-    const uint32_t bank = rd32(c->eax + 8);
-    if (caller == 0x0816542bu && (bank == 4u || bank == 5u))
-        weapon_disabled_player = (int)player;
-    lifted_boss_sprite_draw(c);
-    weapon_disabled_player = previous_weapon_player;
-    queuing_layout = previous;
-    memcpy(translation, saved, sizeof saved);
-    return 1;
-}
-
-static void h_hud_sprite_draw(CPU *c)
-{
-    uint32_t caller = rd32(c->esp - 4);
-    if (draw_inventory_sprite(c, caller)) return;
-    HudSpriteLayout previous = queuing_layout;
-    // These weak-point sprites already have an anchor in render pixels.
-    // Convert only the translation to the centered HUD canvas so the
-    // layout keeps the sprite's size without moving it away from the model.
-    if (caller == 0x080da483u || caller == 0x080f8319u) {
-        int width, height;
-        lindbergh_window_size(&width, &height);
-        void *translation = GP(c->edx + 0x30);
-        float projected[2];
-        memcpy(projected, translation, sizeof projected);
-        const float centered[2] = {
-            320.0f + (projected[0] - 0.5f * width) * 640.0f / (0.75f * width),
-            projected[1] * 480.0f / height
-        };
-        memcpy(translation, centered, sizeof centered);
-        queuing_layout = HUD_LAYOUT_CENTER;
-        push32(c, caller);
-        lifted_boss_sprite_draw(c);
-        queuing_layout = previous;
-        memcpy(translation, projected, sizeof projected);
-        return;
-    }
-    // CPlayerSprite::Draw also draws the bell multiplier as separate quads.
-    // Its owner stores this specific sprite at +0xd88.
-    if (caller == 0x081688d5u) {
-        const uint32_t sprite = c->eax - 0x40;
-        const uint32_t owner = rd32(sprite + 0x34);
-        if (owner && rd32(owner + 0xd88) == sprite)
-            queuing_layout = rd8(owner + PLAYER_INDEX) == 1 ? HUD_LAYOUT_CREDIT_RIGHT : HUD_LAYOUT_CREDIT_LEFT;
-    }
-    // CBossBase::Draw submits the label, fill and empty track as separate sprites.
-    if (caller == 0x080da291u || caller == 0x080da2a3u || caller == 0x080da2b5u ||
-        caller == 0x080da2e2u || caller == 0x080da2f4u)
-        queuing_layout = HUD_LAYOUT_BOSS;
-    // CPlayerMgr::SprDraw submits the grab gauge and shake prompt together.
-    else if (caller == 0x0816bf3au || caller == 0x0816bf49u ||
-             caller == 0x0816bf62u || caller == 0x0816bf71u)
-        queuing_layout = HUD_LAYOUT_GRAB;
-    // The SEGA panel and CAdvertise's two serial ID rows share the boot canvas.
-    else if (caller == 0x08050712u || caller == 0x0805092eu)
-        queuing_layout = HUD_LAYOUT_SPLASH;
-    // The pushed-down warning is a single sprite with several quads.
-    else if (caller == 0x0816bf8cu)
-        queuing_layout = HUD_LAYOUT_GRAB;
-    // The door control-panel notice is animation bank 8 of the gameplay telop.
-    else if (caller == 0x08175c46u && rd32(c->eax + 0xec) == 0u &&
-             rd32(c->eax + 8) == 8u)
-        queuing_layout = HUD_LAYOUT_GRAB;
-    else if (caller == 0x08175c46u && rd32(c->eax + 0xec) == 1u) {
-        // CTelopBase also draws gameplay panels. Match the logo telop ID
-        // while CAdvertise's startup serial timer is active.
-        uint32_t advertise = rd32(0x0a711750);
-        if (advertise && (int32_t)rd32(advertise + 0x38) > 0)
-            queuing_layout = HUD_LAYOUT_SPLASH;
-    }
-    push32(c, caller);
-    lifted_boss_sprite_draw(c);
-    queuing_layout = previous;
-}
-
-static void h_route_resolution(CPU *c)
-{
-    // CBRANCH00::GetSelectSide converts normalized gun aim into sprite units.
-    if (rd32(c->esp - 4) == 0x0817ff72u) {
-        wr32(c->eax, 640);
-        wr32(c->edx, 480);
-        c->eax = 480;
-        return;
-    }
-    push32(c, rd32(c->esp - 4));
-    lifted_resolution(c);
-}
-
-static void install_reload_feedback(void)
-{
-    const char *sound = "_ZN7CPlayer7SndMainEv";
-    const char *next = "_ZN9CCsPlayer13NextFrameSkipEf";
-    lifted_player_sound = dispatch_lifted(guest_symbol(sound));
-    lifted_sprite_next = dispatch_lifted(guest_symbol(next));
-    if (lifted_player_sound) guest_override(sound, h_player_sound);
-    if (lifted_sprite_next) guest_override(next, h_reload_sprite_next);
-}
-
+// Rev A reuses this quad for the 512px intermediate passes.
 static HleHandler lifted_effect_vertices;
+static int weapon_disabled_player = -1;
 typedef struct {
     float source_x, source_y, target_x, target_y, scale_x, scale_y;
 } IntroCaptionLayout;
 
 static const IntroCaptionLayout *intro_caption_layout(void)
 {
-    static const IntroCaptionLayout later = {0.524f, 0.612f, 0.36f, 0.627f, 3.1f, 2.05f};
-    static const IntroCaptionLayout earlier = {0.704f, 0.315f, 0.57f, 0.325f, 2.39f, 1.65f};
+    static const IntroCaptionLayout later = {0.4998f, 0.6151f, 0.3734f, 0.6145f, 2.2026f, 1.5882f};
+    static const IntroCaptionLayout earlier = {0.7039f, 0.3149f, 0.5625f, 0.3441f, 2.1095f, 1.6048f};
     const uint32_t event = rd32(0x0a71173cu);
     if (!event) return NULL;
 
@@ -972,7 +813,7 @@ static const IntroCaptionLayout *intro_caption_layout(void)
 static void h_effect_vertices(CPU *c)
 {
     uint32_t caller = rd32(c->esp - 4);
-    switch (caller) {
+    if (!screen_four_three && A32(0) && A32(1) == 4) switch (caller) {
     case 0x0816c84eu: { // CCsPlayer sprite quad
         if (weapon_disabled_player < 0) break;
         float (*vertices)[6] = GP(A32(0));
@@ -1025,84 +866,227 @@ static void h_effect_vertices(CPU *c)
         }
         return;
     }
-    case 0x08161a79u: // Draw_DoF's final composite
-    case 0x08161b80u: // Draw_Blur's final composite
-    case 0x08161c53u: { // Draw_1Pass
-        // The final pass targets a screen at render resolution, but its
-        // original quad is fixed at 1280x768. Replace just the right and bottom
-        // edges of the four 24-byte KfTextureVertex records. The same arrays
-        // are also used by offscreen passes, so restore them after submission.
-        int width, height;
-        lindbergh_window_size(&width, &height);
-        float (*vertices)[6] = GP(A32(0));
-        const float right_top = vertices[1][0];
-        const float bottom_left = vertices[2][1];
-        const float right_bottom = vertices[3][0];
-        const float bottom_right = vertices[3][1];
-        vertices[1][0] = vertices[3][0] = (float)width;
-        vertices[2][1] = vertices[3][1] = (float)height;
-        push32(c, caller);
-        lifted_effect_vertices(c);
-        vertices[1][0] = right_top;
-        vertices[2][1] = bottom_left;
-        vertices[3][0] = right_bottom;
-        vertices[3][1] = bottom_right;
-        return;
     }
+    uint32_t v = A32(0);
+    int w=0,h=0;
+    float xy[4][2];
+    if (v && rd32(c->esp+4)==4 &&
+        (caller==0x08161a79u || caller==0x08161b80u || caller==0x08161c53u))
+        lindbergh_window_size(&w,&h);
+    if(w>0 && h>0) for(unsigned i=0;i<4;i++){
+        memcpy(xy[i],GP(v+i*24),sizeof xy[i]);
+        if(xy[i][0]==1280.f) wrss(v+i*24,(float)w);
+        if(xy[i][1]==768.f) wrss(v+i*24+4,(float)h);
     }
-    push32(c, caller);
+    push32(c,caller);
     lifted_effect_vertices(c);
+    if(w>0 && h>0) for(unsigned i=0;i<4;i++)
+        memcpy(GP(v+i*24),xy[i],sizeof xy[i]);
 }
 
-static HleHandler lifted_result_player_draw, lifted_result_meter_draw;
-static HleHandler lifted_ranking_player_draw, lifted_ranking_meter_draw, lifted_ranking_rank_draw;
-
-static void draw_with_hud_layout(CPU *c, HleHandler draw, HudSpriteLayout layout)
+static void h_sprite_draw(CPU *c)
 {
+    uint32_t caller = rd32(c->esp - 4);
+    // The route sprites use the same logical canvas as their hit boxes.
+    if (caller == 0x081800b1u) hud_route_mark();
     HudSpriteLayout previous = queuing_layout;
-    queuing_layout = layout;
-    push32(c, rd32(c->esp - 4));
-    draw(c);
+    // CSpriteScreen::Draw submits the boot artwork on the logical sprite canvas.
+    if (caller == 0x081571f8u) queuing_layout = HUD_LAYOUT_SPLASH;
+    // Result and final ranking screens use the same full-screen tiled grid.
+    else if (caller == 0x08171b5fu || caller == 0x0816a24fu)
+        queuing_layout = HUD_LAYOUT_WIDE;
+    else if (caller == 0x0816a26au) // Player ranking title
+        queuing_layout = HUD_LAYOUT_CENTER;
+    else if (caller == 0x08165581u && !screen_four_three)
+        queuing_layout = rd8(c->esi + PLAYER_INDEX) == 1 ? HUD_LAYOUT_SCORE_P2 : HUD_LAYOUT_SCORE_P1;
+    push32(c, caller);
+    if (caller==0x08078acau || caller==0x08078ae3u || caller==0x08078b13u)
+        queuing_layout=c->esi==0x18 ? HUD_LAYOUT_CREDIT_P2 : HUD_LAYOUT_CREDIT_P1;
+    lifted_sprite_draw(c);
     queuing_layout = previous;
 }
 
-static void draw_result_panel(CPU *c, unsigned player, HleHandler draw)
+static void h_hud_sprite_draw(CPU *c)
 {
-    // Panels, meters and rank artwork use one offset for each player.
-    draw_with_hud_layout(c, draw, player == 1 ? HUD_LAYOUT_RESULT_RIGHT : HUD_LAYOUT_RESULT_LEFT);
+    uint32_t caller = rd32(c->esp - 4);
+    HudSpriteLayout previous = queuing_layout;
+    uint32_t matrix = c->edx, ox = 0, oy = 0;
+    int restore = 0;
+    // CPlayerSprite::Draw also draws the bell multiplier as separate quads.
+    // Its owner stores this specific sprite at +0xd88.
+    if (!screen_four_three && caller == 0x081688d5u) {
+        const uint32_t sprite = c->eax - 0x40;
+        const uint32_t owner = rd32(sprite + 0x34);
+        if (owner && rd32(owner + 0xd88) == sprite)
+            queuing_layout = rd8(owner + PLAYER_INDEX) == 1 ? HUD_LAYOUT_CREDIT_P2 : HUD_LAYOUT_CREDIT_P1;
+    }
+    if (caller == 0x080da291u || caller == 0x080da2a3u || caller == 0x080da2b5u ||
+        caller == 0x080da2e2u || caller == 0x080da2f4u)
+        queuing_layout = HUD_LAYOUT_BOSS;
+    else if (!screen_four_three && matrix &&
+             (caller == 0x080da483u || caller == 0x080f8319u ||
+              caller == 0x0816542bu || caller == 0x0816541cu || caller == 0x0816540du)) {
+        int w, h;
+        lindbergh_window_size(&w, &h);
+        if (w > 0 && h > 0) {
+            ox = rd32(matrix + 0x30);
+            oy = rd32(matrix + 0x34);
+            union { uint32_t bits; float f; } x = {ox}, y = {oy};
+            if (caller == 0x080da483u || caller == 0x080f8319u) {
+                // Invert the centered HUD mapping only for the camera-projected anchor.
+                x.f = 320.f + (x.f - .5f * w) * 640.f / (.75f * w);
+                y.f *= 480.f / h;
+                queuing_layout = HUD_LAYOUT_CENTER;
+            } else {
+                // Rev A CPlayer::Draw reuses the same matrix for all three sprites.
+                int indicator = caller == 0x0816542bu, grenades = caller == 0x0816541cu;
+                uint32_t player = c->eax - (indicator ? 0x484 : grenades ? 0x3a0 : 0x2bc);
+                int p2 = rd8(player + 0x34) != 0;
+                x.f += (p2 ? -1.f : 1.f) * (indicator ? .006f : grenades ? .010f : .009f) * 640.f / .75f;
+                y.f += (indicator ? -.030f : grenades ? .074f : .045f) * 480.f;
+                queuing_layout = p2 ? HUD_LAYOUT_CREDIT_P2 : HUD_LAYOUT_CREDIT_P1;
+            }
+            wr32(matrix + 0x30, x.bits);
+            wr32(matrix + 0x34, y.bits);
+            restore = 1;
+        }
+    }
+    else if (caller == 0x0816542bu) {
+        queuing_layout = rd8(c->eax - 0x484 + 0x34) ? HUD_LAYOUT_AMMO_CROSS_P2 : HUD_LAYOUT_AMMO_CROSS_P1;
+    }
+    // The grab gauge and shake prompt stay on the centered canvas.
+    else if (caller == 0x0816bf3au || caller == 0x0816bf49u ||
+             caller == 0x0816bf62u || caller == 0x0816bf71u)
+        queuing_layout = HUD_LAYOUT_GRAB;
+    // The SEGA panel and CAdvertise's two serial ID rows share the boot canvas.
+    else if (caller == 0x08050712u || caller == 0x0805092eu)
+        queuing_layout = HUD_LAYOUT_SPLASH;
+    else if (caller == 0x081610e1u) // CNameEntryPlayer's native reticle.
+        queuing_layout = HUD_LAYOUT_NAME_ENTRY_AIM;
+    // CPlayerMgr::SprDraw submits its timed push-down warning (+0x7d8)
+    // separately from the shake prompt. Keep the text and backing together.
+    else if (caller == 0x0816bf8cu)
+        queuing_layout = HUD_LAYOUT_WARNING;
+    else if (caller == 0x08175c46u) {
+        // CTelopBase gameplay messages are composite panels. Their end caps
+        // must never be independently anchored to opposite screen edges.
+        uint32_t id = rd32(c->eax + 0xec);
+        if (id == 0u) // CreateInfoTelop: lock and door control panel
+            queuing_layout = HUD_LAYOUT_CENTER;
+        else if (id == 1u) {
+            uint32_t advertise = rd32(0x0a711750);
+            if (advertise && (int32_t)rd32(advertise + 0x38) > 0)
+                queuing_layout = HUD_LAYOUT_SPLASH;
+        }
+    }
+    push32(c, caller);
+    const int previous_weapon_player = weapon_disabled_player;
+    if (restore && caller == 0x0816542bu) {
+        const uint32_t bank = rd32(c->eax + 8);
+        if (bank == 4u || bank == 5u)
+            weapon_disabled_player = rd8(c->eax - 0x484 + PLAYER_INDEX);
+    }
+    lifted_boss_sprite_draw(c);
+    weapon_disabled_player = previous_weapon_player;
+    if (restore) {
+        wr32(matrix + 0x30, ox);
+        wr32(matrix + 0x34, oy);
+    }
+    queuing_layout = previous;
 }
 
-static void h_result_player_draw(CPU *c)
+static void h_route_resolution(CPU *c)
 {
-    draw_result_panel(c, rd32(A32(0) + 0x3c), lifted_result_player_draw);
+    // CBRANCH00::GetSelectSide converts normalized gun aim into sprite units.
+    if (rd32(c->esp - 4) == 0x0817ff72u) {
+        wr32(c->eax, 640);
+        wr32(c->edx, 480);
+        c->eax = 480;
+        return;
+    }
+    push32(c, rd32(c->esp - 4));
+    lifted_resolution(c);
 }
 
-static void h_result_meter_draw(CPU *c)
+static void install_reload_feedback(void)
 {
-    draw_result_panel(c, rd32(A32(0) + 0x40), lifted_result_meter_draw);
+    const char *sound = "_ZN7CPlayer7SndMainEv";
+    const char *next = "_ZN9CCsPlayer13NextFrameSkipEf";
+    lifted_player_sound = dispatch_lifted(guest_symbol(sound));
+    lifted_sprite_next = dispatch_lifted(guest_symbol(next));
+    if (lifted_player_sound) guest_override(sound, h_player_sound);
+    if (lifted_sprite_next) guest_override(next, h_reload_sprite_next);
 }
 
-static void h_ranking_player_draw(CPU *c)
+static HleHandler lifted_name_entry_main;
+static void h_name_entry_main(CPU *c)
 {
-    draw_result_panel(c, rd32(A32(0) + 0x3c), lifted_ranking_player_draw);
+    uint32_t player = rd32(A32(0) + 0x48);
+    uint32_t gun_manager = rd32(0x0a711758u);
+    uint32_t aim = gun_manager + 0x38 + 36 * player;
+    uint8_t original_x = 0;
+    int use_centered_aim = !screen_four_three && gun_manager && player < 2;
+    if (use_centered_aim) {
+        /* The name-entry grid is centered at 75% of the 16:9 viewport width.
+         * Convert the cabinet's 0..255 X to that canvas before hit testing. */
+        original_x = rd8(aim);
+        int x = (8 * original_x - 252) / 6;
+        wr8(aim, (uint8_t)(x < 0 ? 0 : x > 255 ? 255 : x));
+    }
+    push32(c,rd32(c->esp-4));lifted_name_entry_main(c);
+    if (use_centered_aim) wr8(aim, original_x);
 }
 
-static void h_ranking_meter_draw(CPU *c)
+/* Center complete 640x480 panels, including their queued glyphs. Gameplay
+ * HUD anchoring would otherwise shift neighboring sprites independently. */
+static HleHandler centered_panel_draws[13];
+static void centered_panel_draw(CPU *c, unsigned index)
 {
-    draw_result_panel(c, rd32(A32(0) + 0x44), lifted_ranking_meter_draw);
+    HudSpriteLayout previous=queuing_layout;
+    queuing_layout=HUD_LAYOUT_CENTER;
+    push32(c,rd32(c->esp-4));centered_panel_draws[index](c);
+    queuing_layout=previous;
 }
-
-static void h_ranking_rank_draw(CPU *c)
+#define CENTERED_DRAW(n) static void centered_panel_##n(CPU*c){centered_panel_draw(c,n);}
+CENTERED_DRAW(0) CENTERED_DRAW(1) CENTERED_DRAW(2) CENTERED_DRAW(3)
+CENTERED_DRAW(4) CENTERED_DRAW(5) CENTERED_DRAW(6) CENTERED_DRAW(7)
+CENTERED_DRAW(8) CENTERED_DRAW(9) CENTERED_DRAW(10) CENTERED_DRAW(11) CENTERED_DRAW(12)
+#undef CENTERED_DRAW
+static void install_centered_panel(void)
 {
-    draw_result_panel(c, rd32(A32(0) + 0x44), lifted_ranking_rank_draw);
+    static const char *names[]={
+        "_ZN13CResultScreen4DrawEv",
+        "_ZN13CResultPlayer4DrawEv",
+        "_ZN12CResultMeter4DrawEv",
+        "_ZN16CPlRankingScreen4DrawEv",
+        "_ZN16CPlRankingPlayer4DrawEv",
+        "_ZN15CPlRankingMeter4DrawEv",
+        "_ZN17CPlRankingTtlRank4DrawEv",
+        "_ZN16CNameEntryScreen4DrawEv",
+        "_ZN16CNameEntryPlayer4DrawEv",
+        "_ZN8CRanking4DrawEv",
+        "_ZN8CRanking7DrawOutEv",
+        "_ZN15CRankingElement4DrawEv",
+        "_ZN15CRankingElement7DrawOutEv",
+    };
+    static const HleHandler draws[]={centered_panel_0,centered_panel_1,centered_panel_2,
+        centered_panel_3,centered_panel_4,centered_panel_5,centered_panel_6,
+        centered_panel_7,centered_panel_8,centered_panel_9,centered_panel_10,centered_panel_11,centered_panel_12};
+    for(unsigned i=0;i<sizeof names/sizeof *names;i++){
+        centered_panel_draws[i]=dispatch_lifted(guest_symbol(names[i]));
+        if(centered_panel_draws[i])guest_override(names[i],draws[i]);
+    }
 }
 
 static void install_wide_hud_layout(void)
 {
-    const char *effect_vertices = "_Z27HyPrimitiveSetTextureVertexPK15KfTextureVertexii";
-    lifted_effect_vertices = dispatch_lifted(guest_symbol(effect_vertices));
-    if (lifted_effect_vertices) guest_override(effect_vertices, h_effect_vertices);
-
+    install_centered_panel();
+    const char *vertex="_Z27HyPrimitiveSetTextureVertexPK15KfTextureVertexii";
+    lifted_effect_vertices=dispatch_lifted(guest_symbol(vertex));
+    if(lifted_effect_vertices) guest_override(vertex,h_effect_vertices);
+    const char *entry = "_ZN16CNameEntryPlayer4MainEv";
+    lifted_name_entry_main = dispatch_lifted(guest_symbol(entry));
+    if (lifted_name_entry_main) guest_override(entry, h_name_entry_main);
     lifted_font_ctor=dispatch_lifted(guest_symbol("_ZN5CFontC9EP6MlTask"));
     if(lifted_font_ctor)guest_override("_ZN5CFontC9EP6MlTask",h_font_ctor);
     lifted_font_clear=dispatch_lifted(guest_symbol("_ZN5CFont5ClearEv"));
@@ -1132,26 +1116,6 @@ static void install_wide_hud_layout(void)
         guest_override(begin_frame, h_hud_begin_frame);
         guest_override(primitive_begin, h_primitive_begin);
         guest_override(primitive_draw, h_primitive_draw);
-
-        static const struct {
-            const char *symbol;
-            HleHandler *original;
-            HleHandler hook;
-        } end_screen_draws[] = {
-            {"_ZN13CResultPlayer4DrawEv", &lifted_result_player_draw, h_result_player_draw},
-            {"_ZN12CResultMeter4DrawEv", &lifted_result_meter_draw, h_result_meter_draw},
-            {"_ZN16CPlRankingPlayer4DrawEv", &lifted_ranking_player_draw, h_ranking_player_draw},
-            {"_ZN15CPlRankingMeter4DrawEv", &lifted_ranking_meter_draw, h_ranking_meter_draw},
-            {"_ZN17CPlRankingTtlRank4DrawEv", &lifted_ranking_rank_draw, h_ranking_rank_draw},
-        };
-        for (unsigned i = 0; i < sizeof end_screen_draws / sizeof *end_screen_draws; ++i) {
-            const char *symbol = end_screen_draws[i].symbol;
-            HleHandler draw = dispatch_lifted(guest_symbol(symbol));
-            if (draw) {
-                *end_screen_draws[i].original = draw;
-                guest_override(symbol, end_screen_draws[i].hook);
-            }
-        }
     }
 }
 #endif

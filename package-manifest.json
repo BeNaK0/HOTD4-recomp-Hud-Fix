@@ -3,23 +3,31 @@
   "files": [
     {
       "path": "BUILD-VERIFICATION.md",
-      "sha256": "04e5397943d3af380bca80e404b1632ac29f292d6116a7c27640624d2ef0d09d"
+      "sha256": "5ca7b826b6fe4dbfe90a628c92241a73bf0f81c3f47025495e5370fe0bc908d2"
+    },
+    {
+      "path": "Play HOTD4.cmd",
+      "sha256": "9412eb62815fbea38e322ab59314678c99209a1224bf744dece15307b4bef0e4"
     },
     {
       "path": "README.md",
-      "sha256": "f1c25ba052d3c0d9c0b66207ee7123bfc8cf8602c73c59115a24f8f597aa7e8a"
+      "sha256": "99b35d356d795241c3645bc458d0974edc3cec6ebb897a5be0583ca87a025e63"
     },
     {
       "path": "RELEASE-NOTES.md",
-      "sha256": "0acd47a1b0c69ec2b48211b3589acbeeb4bff1716d6475b564d56f28bb2a00e1"
+      "sha256": "b41c1174e3295e7a71a2d611b66815befe4fbd996b34a17a64cf4be33b57b032"
     },
     {
       "path": "Setup.cmd",
-      "sha256": "d07dcb3fbb6bf5d280d8d7e90d660e81018afe21a2f4163a8740bd5bd30ad45f"
+      "sha256": "125957471ac1272e6cf61cd2fc47072496b9e3fba77db61efc0feeae0935296c"
+    },
+    {
+      "path": "recomplauncher.json",
+      "sha256": "0ca2750be46c0abbc61f5731c383a4cfd86ef5a01692c2306905c596eee8aa58"
     },
     {
       "path": "setup.ps1",
-      "sha256": "376763e8a03795394d0607bb5f793b4b03afdda0b70e575c80389a47dfd38482"
+      "sha256": "4ff32549a0e29f3995d2cbbd896680f1b0f2c2f5f5cb28f9215251f03a0cdec5"
     },
     {
       "path": "source/CMakeLists.txt",
@@ -39,7 +47,7 @@
     },
     {
       "path": "source/games/hotd4/src/host.c",
-      "sha256": "69f57854c6aa8d4b9087d2619ac560ffdba35ed44d9408051a77291eb01fd493"
+      "sha256": "2fe220428e48f97848e2f4eef9a9f333f284fc556d917bda4b2da90c838cb14c"
     },
     {
       "path": "source/games/hotd4/src/hotd4_hd_textures.c",
@@ -95,7 +103,7 @@
     },
     {
       "path": "source/lindberghrecomp/src/runtime/controls_menu.h",
-      "sha256": "31aadfd2c2c8e98f4bd3266c90b14c86cb5291d2c78bb4d91e7fb239dd32a28b"
+      "sha256": "6c8577e598cb5c3bd9019b34826e8f90323cf0254a4e4d5ad9541e7cdb1222f2"
     },
     {
       "path": "source/lindberghrecomp/src/runtime/coop_mouse.h",
@@ -119,11 +127,11 @@
     },
     {
       "path": "source/lindberghrecomp/src/runtime/frame_timing.c",
-      "sha256": "d105f85f4c468012455d382844a452e110553455f946d00eac0ac56a1040eb1b"
+      "sha256": "5e386df13b5a037cd4562f99638ffbeb8366fe59cf43f5665b8c257026e222eb"
     },
     {
       "path": "source/lindberghrecomp/src/runtime/frame_timing.h",
-      "sha256": "37d5b4ac2ccac461f9fffeeb724bc09b1e73f185bcff794b715dc12eb6e5caab"
+      "sha256": "ad7be51456d71093738cbbb7d098e6be0867b01b751d42680d044ebad92a3888"
     },
     {
       "path": "source/lindberghrecomp/src/runtime/game_profile.c",
@@ -183,7 +191,7 @@
     },
     {
       "path": "source/lindberghrecomp/src/runtime/high_scores_ui.h",
-      "sha256": "a570092fc1faf2e5611c4878a26ceb409e8849ec17eb3f41c00df7df8a152306"
+      "sha256": "ba0654c80c32da5ca2f6113a02b871f2047e9721ea7fd7c5825c1d92a20cd53b"
     },
     {
       "path": "source/lindberghrecomp/src/runtime/hle.c",
@@ -239,11 +247,11 @@
     },
     {
       "path": "source/lindberghrecomp/src/runtime/hle_sega.c",
-      "sha256": "1ed11ee2b568fd84026638b326780be5ed60857546b75823a45b696c0d13b768"
+      "sha256": "e0ff9f2d510226c5b94d367410805a009c576da46bb749f732e8e4b1e8c73ea3"
     },
     {
       "path": "source/lindberghrecomp/src/runtime/hle_segaapi.c",
-      "sha256": "26b26239f415232353ec571904dd9c3ccb327217f39af99f4432effeedf14a53"
+      "sha256": "0fc4bcb6692fcc3894e50ebef3a351a4304b2bb01b5b56e6e97ebcd82d49f317"
     },
     {
       "path": "source/lindberghrecomp/src/runtime/hle_vidmode.c",
@@ -263,7 +271,7 @@
     },
     {
       "path": "source/lindberghrecomp/src/runtime/host_sdl.c",
-      "sha256": "33b46aecb65eb3e6c529d7ba93a50e2ac6ece8e4815a67266c1370c814a82291"
+      "sha256": "95516b828e1161f1b329d5972beabf79149383ff81ec75a461ae837a17439d3c"
     },
     {
       "path": "source/lindberghrecomp/src/runtime/host_settings.c",
@@ -287,11 +295,11 @@
     },
     {
       "path": "source/lindberghrecomp/src/runtime/hotd4_controls.h",
-      "sha256": "7ad4a12bbc5d0fe554ac0cec1172769e6282c79a9a2238f01009e4ea4c7496ad"
+      "sha256": "ce31f1c851a9280de760b04a45f10d9d8704049566993d593b562c6cddf41065"
     },
     {
       "path": "source/lindberghrecomp/src/runtime/hud_widen.c",
-      "sha256": "1a6b26dd63c51131aa9403043d6fbd55321c50b7571e8546a268ef622d419457"
+      "sha256": "6f54fa07804081852f77c7387fd0457b0f15c5fa5cb1e76826a50ce9f7b350bb"
     },
     {
       "path": "source/lindberghrecomp/src/runtime/input_options.h",
@@ -303,7 +311,7 @@
     },
     {
       "path": "source/lindberghrecomp/src/runtime/lindbergh_rt.h",
-      "sha256": "448ca1aebcb3130931947a80b684e5a8c72ba3700495910dc606583864a49c8b"
+      "sha256": "9943cb49a67cbbc20c82e542ff319b97567bad6dd810b52dc517800c4441d0bb"
     },
     {
       "path": "source/lindberghrecomp/src/runtime/mouse_shake.h",
@@ -344,6 +352,10 @@
     {
       "path": "source/lindberghrecomp/src/runtime/render_queue.h",
       "sha256": "39c9c369b044d942674bdc13141b32edc0837106bfd1114121e7146e5fcdc9bf"
+    },
+    {
+      "path": "source/lindberghrecomp/src/runtime/sega_audio_position.h",
+      "sha256": "a18660d9c12c302f04de7221fe80c423095904cd00f00db18d66fb8679a0d14d"
     },
     {
       "path": "source/lindberghrecomp/src/runtime/sinden_border.h",
@@ -567,7 +579,7 @@
     },
     {
       "path": "tools/build.py",
-      "sha256": "e2de5cf046cc1f39b4705177e0252da7d3bec2c118b716233d1cbe42b1b8f84d"
+      "sha256": "f44311a55b1cbe730fe03b5dfe51672f2ac847ac22aec60fc7703400b2759f8b"
     },
     {
       "path": "tools/build_support.py",
@@ -587,7 +599,7 @@
     },
     {
       "path": "tools/menu_background.py",
-      "sha256": "42d12f0a27b8b968092a5eaf29e71e72f9927c278bb1a20b273da247b369b110"
+      "sha256": "10183529c258448c5f66302114c4f6eb5fed07733719473cc2dad66fb01f8a4e"
     },
     {
       "path": "tools/operator-font.ps1",
@@ -603,7 +615,7 @@
     },
     {
       "path": "tools/setup_support.ps1",
-      "sha256": "2c42b211a08173056786b0214335af752be9765bf23b202bf3bcb951d7108cde"
+      "sha256": "08d96f9c89ef98e3929ef431745d8b8f88b661d4f12db3581081410590b66011"
     },
     {
       "path": "tools/windows-launcher.cs",
@@ -623,7 +635,7 @@
     },
     {
       "path": "ui/Play HOTD4.cmd",
-      "sha256": "3d380bf792a0b293b457681e343f243746caf5862f785fcb83810033725da1d9"
+      "sha256": "dd05a04390cf0b20bc18489311ab2457dde2ec08f89655a0cfae262e88873072"
     },
     {
       "path": "ui/achievement-assets/bronze.png",
@@ -1494,12 +1506,16 @@
       "sha256": "9b250942ff775adc75a907dcc6a63ba7958c6640f85c8a0f453f31bcb7bd246a"
     },
     {
+      "path": "ui/hotd-game-library.ps1",
+      "sha256": "752eb02a1aa941c0282d70c4dbe6ce1a1526a60c349d8f0c0b132777df2cfab2"
+    },
+    {
       "path": "ui/hotd-update-version.txt",
-      "sha256": "ad0ee8c026757265117287d6b520e623394692eed586571fda9ea04a3fc33a57"
+      "sha256": "f399f5c263fc25de5305928a319cd47f4302005a0cc3475497ca7a19325a8761"
     },
     {
       "path": "ui/hotd-update.ps1",
-      "sha256": "ab6c2f12313c840571fc39ccfb4305be0a27e7c4ac49b85ca97cfb95ff6e73ec"
+      "sha256": "dca0f6647b203689c04cd3c8767b28274b5cb65ca1d474dce3ae356da595124a"
     },
     {
       "path": "ui/hotd4-achievements.ps1",
@@ -1507,15 +1523,11 @@
     },
     {
       "path": "ui/hotd4-controls.ps1",
-      "sha256": "9487a7f4868ce6a392feb4ebadbcb3135c684912ab32050061e32dead5d31610"
+      "sha256": "73ddb4474e8c1c16ddf76e6cae60c2b075c3d775b43d27a436f33e575ed3861c"
     },
     {
       "path": "ui/hotd4-display.ps1",
       "sha256": "843f4e1730662181cf5dea834ca955d8be12460d6de1e3af4b057510a6ac85cb"
-    },
-    {
-      "path": "ui/hotd-game-library.ps1",
-      "sha256": "752eb02a1aa941c0282d70c4dbe6ce1a1526a60c349d8f0c0b132777df2cfab2"
     },
     {
       "path": "ui/hotd4-model-motion.cs",
@@ -1527,7 +1539,7 @@
     },
     {
       "path": "ui/hotd4-model-viewer.ps1",
-      "sha256": "99114275eb56c396fbab767b37e927f57dabcb9a830d48ccc17b74d84b89b664"
+      "sha256": "e1d1f9d00d10fb6cdc5d04b9666c3aa228e52ec2348e00ecd4f0b14918ce0a7c"
     },
     {
       "path": "ui/hotd4-models.cs",
@@ -1543,7 +1555,7 @@
     },
     {
       "path": "ui/hotd4-startmenu.ps1",
-      "sha256": "0a1360d7147c25b29e1a861973eabee6cbfda2955053b64509ec3a2ad6360215"
+      "sha256": "bc7728ab9a4f1158121570bc1c0a829d65a0247d33bffe5ffe9090cee0eec192"
     },
     {
       "path": "ui/lindbergh.ini",
