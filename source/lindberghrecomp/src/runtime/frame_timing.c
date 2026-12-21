@@ -5,7 +5,13 @@
 #include <limits.h>
 #include <string.h>
 
-typedef struct { uint64_t ticks; unsigned frame; } Sample;
+#include <stdatomic.h>
+typedef struct { uint64_t ticks, swap; unsigned frame; uint64_t input; } Sample;
+static _Atomic uint64_t input_ticks;
+void frame_timing_input(uint64_t ticks)
+{
+    atomic_fetch_add_explicit(&input_ticks,ticks,memory_order_relaxed);
+}
 static Sample *samples;
 static size_t count, capacity;
 static unsigned first, last;
@@ -34,7 +40,7 @@ static void finish(void)
     if (!out) { fprintf(stderr,"[frame-timing] cannot write %s\n",destination); free(temporary);free(samples);samples=NULL;return; }
     fprintf(out,"# boundary=cpu_present_return\n# backend=%s\n# clock_hz=%" PRIu64
                 "\n# requested_from=%u\n# requested_to=%u\n# truncated=%d\nframe,present_ticks%s\n",
-                renderer,clock_hz,first,last,truncated,log_interval_ms ? ",frame_ms" : "");
+                renderer,clock_hz,first,last,truncated,log_interval_ms ? ",frame_ms,swap_ms,input_ms" : "");
     for (size_t i=0;i<count;++i) {
         fprintf(out,"%u,%" PRIu64,samples[i].frame,samples[i].ticks);
         if (log_interval_ms) {
@@ -44,6 +50,10 @@ static void finish(void)
             } else {
                 fputc(',',out);
             }
+            if (samples[i].swap != UINT64_MAX)
+                fprintf(out,",%.3f",1000.0 * (double)samples[i].swap / (double)clock_hz);
+            else fputc(',',out);
+            fprintf(out,",%.3f",1000.0*(double)samples[i].input/(double)clock_hz);
         }
         fputc('\n',out);
     }
@@ -75,10 +85,15 @@ void frame_timing_init(const char *backend)
 }
 void frame_timing_record(unsigned frame,uint64_t ticks,uint64_t frequency)
 {
+    frame_timing_record_swap(frame,ticks,frequency,UINT64_MAX);
+}
+void frame_timing_record_swap(unsigned frame,uint64_t ticks,uint64_t frequency,uint64_t swap_ticks)
+{
+    uint64_t input=atomic_exchange_explicit(&input_ticks,0,memory_order_relaxed);
     if (!frame_timing_on || frame<first || frame>last || !frequency) return;
     if (count==capacity) { truncated=1;finish();return; }
     if (!clock_hz) clock_hz=frequency;
-    samples[count++]=(Sample){ticks,frame};
+    samples[count++]=(Sample){ticks,swap_ticks,frame,input};
     // Android force-stop does not run atexit. Persist after the last measured
     // timestamp; this one-time write cannot perturb intervals already captured.
     if (frame==last) finish();

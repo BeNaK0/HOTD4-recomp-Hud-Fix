@@ -97,11 +97,17 @@ function Get-BuilderToolProblems {
     param([string]$Toolchain)
     $missing=@()
     foreach($relative in @('mingw64/bin/gcc.exe','mingw64/bin/cmake.exe','mingw64/bin/ninja.exe','mingw64/bin/python.exe','mingw64/bin/objdump.exe','mingw64/bin/strip.exe',
-                           'mingw64/include/GL/glew.h','mingw64/include/SDL2/SDL.h','mingw64/include/AL/al.h','mingw64/lib/cmake/SDL2/SDL2Config.cmake')){
+                           'mingw64/include/GL/glew.h','mingw64/include/SDL2/SDL.h','mingw64/include/AL/al.h','mingw64/lib/cmake/SDL2/SDL2Config.cmake', 'mingw64/bin/SDL2.dll')){
         if(![IO.File]::Exists((Join-Path $Toolchain $relative))){$missing+=$relative}
     }
     if($missing.Count){return $missing}
-    $oldPath=$env:PATH;$env:PATH=(Join-Path $Toolchain 'mingw64/bin')+[IO.Path]::PathSeparator+$env:PATH
+    $bin=Join-Path $Toolchain 'mingw64/bin'
+    $sdl2=Join-Path $bin 'SDL2.dll'
+    if(![IO.File]::Exists((Join-Path $bin 'SDL3.dll')) -and
+       ([Text.Encoding]::ASCII.GetString([IO.File]::ReadAllBytes($sdl2)) -match 'SDL3\.dll|S\x00D\x00L\x003\x00\.\x00d\x00l\x00l\x00')){
+        return 'mingw64/bin/SDL3.dll (required by SDL2 compatibility layer)'
+    }
+    $oldPath=$env:PATH;$env:PATH=$bin+[IO.Path]::PathSeparator+$env:PATH
     $previous=$ErrorActionPreference;$ErrorActionPreference='Continue'
     try{
         foreach($probe in @(@('gcc.exe','--version'),@('cmake.exe','--version'),@('ninja.exe','--version'),@('python.exe','-c','import capstone'))){
@@ -117,4 +123,35 @@ function Set-BuilderPhase {
     param([string]$Name)
     $script:setupPhase=$Name
     Write-Host "`n=== $Name ==="
+}
+
+function Install-BuilderOpenXR {
+    param([string]$Toolchain,[switch]$NoDownload)
+    $required=@('bin/libopenxr_loader.dll','lib/libopenxr_loader.dll.a','include/openxr/openxr.h',
+                'include/openxr/openxr_platform.h','lib/cmake/openxr/OpenXRConfig.cmake',
+                'lib/cmake/openxr/OpenXRTargets.cmake','lib/cmake/openxr/OpenXRTargets-release.cmake')
+    $prefix=Join-Path $Toolchain 'mingw64'
+    $missing=@($required | Where-Object { ![IO.File]::Exists((Join-Path $prefix $_)) })
+    if(!$missing.Count){return}
+
+    # MINGW64 dropped OpenXR from its package index. Keep the matching ABI and let
+    # pacman track the verified package, including its loader and license files.
+    $name='mingw-w64-x86_64-openxr-sdk-1.1.62-1-any.pkg.tar.zst'
+    $archive=Join-Path $Toolchain $name
+    $hash='B8D663A27DC91AD5FD5918E0F8ACDD3509D63AAB2BD26389328C66FFEAABAD7B'
+    $size=2019137
+    if($NoDownload){
+        if(![IO.File]::Exists($archive) -or ([IO.FileInfo]$archive).Length -ne $size -or (Get-Sha256 $archive) -ne $hash){
+            throw 'OpenXR SDK is incomplete and no verified archive is cached. Run without -NoDownload.'
+        }
+    }else{
+        Get-VerifiedBuilderArchive -Destination $archive -ExpectedHash $hash -ExpectedSize $size -Urls @(
+            "https://repo.msys2.org/mingw/mingw64/$name",
+            "https://mirror.msys2.org/mingw/mingw64/$name")
+    }
+    Write-Host 'Installing verified OpenXR SDK 1.1.62 for MINGW64...'
+    Invoke-Checked (Join-Path $Toolchain 'usr/bin/bash.exe') @('--login','-c',"pacman -U --noconfirm /$name")
+    foreach($item in $required){
+        if(![IO.File]::Exists((Join-Path $prefix $item))){throw "OpenXR installation incomplete: $item"}
+    }
 }

@@ -274,6 +274,7 @@ function Show-Hotd4StartMenu {
                         <ScrollViewer MaxHeight="350" VerticalScrollBarVisibility="Auto"><StackPanel>
                         <Label Content="Input Mode" Foreground="#F0EFEB" FontSize="15" Padding="0" Target="{Binding ElementName=InputMode}"/>
                         <ComboBox Height="36" Margin="0,4,0,6" Name="InputMode"/>
+                        <CheckBox Name="GyroAim" Foreground="White" Margin="0,3,0,6" Content="Gyro aim on supported pads (click right stick to center)"/>
                         <TextBlock Name="KeyboardHelp" Text="Keyboard mode: P1 arrows + Right Ctrl / Right Shift / Right Alt; P2 WASD + Space / Q / E. Customize movement and actions in Key Bindings. Service: F10." TextWrapping="Wrap" FontSize="13" Foreground="#E9C38A" Margin="0,0,0,10" Visibility="Collapsed"/>
                         <Label Name="Gun1Label" Content="Player 1 Device" Foreground="#F0EFEB" FontSize="15" Padding="0" Target="{Binding ElementName=Gun1}"/>
                         <ComboBox Height="36" Margin="0,4,0,6" Name="Gun1"/>
@@ -281,7 +282,7 @@ function Show-Hotd4StartMenu {
                         <ComboBox Height="36" Margin="0,4,0,6" Name="Gun2"/>
                         <Label Content="Anti-Aliasing" Foreground="#F0EFEB" FontSize="15" Padding="0" Target="{Binding ElementName=AntiAliasing}"/>
                         <ComboBox Height="36" Margin="0,4,0,8" Name="AntiAliasing"/>
-                        <Label Content="V-Sync" Foreground="#F0EFEB" FontSize="15" Padding="0" Target="{Binding ElementName=VSync}"/>
+                        <DockPanel><CheckBox DockPanel.Dock="Right" Name="LowLatency" Content="Low Latency Mode" Foreground="#F0EFEB" VerticalAlignment="Center" ToolTip="Sample controls again just before the game reads them. Desktop only. Restart the game to apply."/><Label Content="V-Sync" Foreground="#F0EFEB" FontSize="15" Padding="0" Target="{Binding ElementName=VSync}"/></DockPanel>
                         <ComboBox Height="36" Margin="0,4,0,8" Name="VSync" ToolTip="Desktop display synchronization. Restart the game to apply. VR uses headset timing."/>
                         <Grid Margin="0,0,0,6"><Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition/></Grid.ColumnDefinitions>
                             <StackPanel Margin="0,0,5,0">
@@ -419,6 +420,28 @@ function Show-Hotd4StartMenu {
                     </Grid>
                 </Border>
 
+                <Button Name="CoffeeLink" IsTabStop="False" Style="{x:Null}" HorizontalAlignment="Center" VerticalAlignment="Bottom"
+                        Margin="0,0,0,16" Height="34" Width="166" Cursor="Hand" FontFamily="Segoe UI" FontSize="14"
+                        ToolTip="Support this project on Ko-fi" AutomationProperties.Name="Buy me a coffee on Ko-fi" Visibility="{Binding ElementName=MainPage, Path=Visibility}">
+                    <Button.Template>
+                        <ControlTemplate TargetType="Button">
+                            <Border x:Name="CoffeeFrame" CornerRadius="7" BorderThickness="1" BorderBrush="#80FF9586" Background="#E2191820">
+                                <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" VerticalAlignment="Center">
+                                    <Path Stroke="#FF9586" StrokeThickness="1.5" StrokeLineJoin="Round" Margin="0,0,9,0"
+                                          Data="M1,4 H13 V9 Q13,14 7,14 Q1,14 1,9 Z M13,5 H15 A2.5,2.5 0 0 1 15,10 H13 M0,16 H15 M5,0 V2 M9,0 V2"/>
+                                    <TextBlock Text="Buy me a coffee" Foreground="#F6EDE7" FontWeight="SemiBold"/>
+                                </StackPanel>
+                            </Border>
+                            <ControlTemplate.Triggers>
+                                <Trigger Property="IsMouseOver" Value="True">
+                                    <Setter TargetName="CoffeeFrame" Property="BorderBrush" Value="#FF9586"/>
+                                    <Setter TargetName="CoffeeFrame" Property="Background" Value="#FF39303B"/>
+                                </Trigger>
+                                <Trigger Property="IsPressed" Value="True"><Setter TargetName="CoffeeFrame" Property="Opacity" Value="0.75"/></Trigger>
+                            </ControlTemplate.Triggers>
+                        </ControlTemplate>
+                    </Button.Template>
+                </Button>
                 <TextBlock Name="InstalledVersion" FontSize="15" Foreground="#D0C7C2" HorizontalAlignment="Left"
                            VerticalAlignment="Bottom" Margin="74,0,0,26" Visibility="Collapsed"/>
                 <TextBlock Name="Hint" FontSize="15" Foreground="#D0C7C2" HorizontalAlignment="Right"
@@ -446,7 +469,7 @@ function Show-Hotd4StartMenu {
 
     $controls = @{}
     foreach ($name in 'MainPage','ChapterPage','OptionsPage','Arcade','Chapters','Options','Quit','ChapterList',
-            'Gun1Label','SoloPlayer','SoloPlayerHint','GameplayPage','GameplayOpen','OffscreenReload','BloodSplatter','FreePlay','MuteCreditSounds','SaveGameplay','GameplayBack','BindingsPage','BindingsOpen','BindingsList','BindingsStatus','SaveBindings','BindingsBack','ResetBindings','CancelBinding','ControlSummary','ControlSummaryList','ChapterHelp','AaGuide','Achievements','ModelViewer','AchievementsPage','AchievementProgress','AchievementList','AchievementScroll','AchievementsBack','AchievementTotal','AchievementPercent','AchievementProgressFill','AchievementEndings','AchievementBronzeIcon','AchievementBronzeCount','AchievementSilverIcon','AchievementSilverCount','AchievementGoldIcon','AchievementGoldCount','AchievementAll','AchievementUnlocked','AchievementLocked','AchievementEmptyPanel','AchievementEmpty','AchievementEmptyHint','AchievementEmptyStar','InputGuide','CoopGuide','RawGuide','InputPage','InputOptions','InputMode','GeneralInputHelp','KeyboardHelp','Gun1','Gun2','Gun2Label','AntiAliasing','VSync','Aspect','MouseSpeed','MouseSmoothing','SaveInput','InputBack','ChapterBack','OptionsBack','SaveOptions','Resolution','DisplayMode','Hud','CrosshairStyle','CrosshairSize','CrosshairColor','CrosshairPreview','CrosshairPreviewImage','CrosshairPreviewLabel','Sinden','SindenWidth','SindenFrame','SindenInner','Hint') {
+            'Gun1Label','SoloPlayer','SoloPlayerHint','GameplayPage','GameplayOpen','OffscreenReload','BloodSplatter','FreePlay','MuteCreditSounds','SaveGameplay','GameplayBack','BindingsPage','BindingsOpen','BindingsList','BindingsStatus','SaveBindings','BindingsBack','ResetBindings','CancelBinding','ControlSummary','ControlSummaryList','ChapterHelp','AaGuide','Achievements','ModelViewer','AchievementsPage','AchievementProgress','AchievementList','AchievementScroll','AchievementsBack','AchievementTotal','AchievementPercent','AchievementProgressFill','AchievementEndings','AchievementBronzeIcon','AchievementBronzeCount','AchievementSilverIcon','AchievementSilverCount','AchievementGoldIcon','AchievementGoldCount','AchievementAll','AchievementUnlocked','AchievementLocked','AchievementEmptyPanel','AchievementEmpty','AchievementEmptyHint','AchievementEmptyStar','InputGuide','CoopGuide','RawGuide','InputPage','InputOptions','InputMode','GyroAim','GeneralInputHelp','KeyboardHelp','Gun1','Gun2','Gun2Label','AntiAliasing','VSync','LowLatency','Aspect','MouseSpeed','MouseSmoothing','SaveInput','InputBack','ChapterBack','OptionsBack','SaveOptions','Resolution','DisplayMode','Hud','CrosshairStyle','CrosshairSize','CrosshairColor','CrosshairPreview','CrosshairPreviewImage','CrosshairPreviewLabel','Sinden','SindenWidth','SindenFrame','SindenInner','Hint') {
         $controls[$name] = $window.FindName($name)
     }
 
@@ -548,6 +571,8 @@ function Show-Hotd4StartMenu {
         MouseSpeed = (Join-Path $RecompDir 'mouse-speed.txt')
         MouseSmoothing = (Join-Path $RecompDir 'mouse-smoothing.txt')
     }
+    $latencyPath = Join-Path $RecompDir 'low-latency.txt'
+    $controls.LowLatency.IsChecked = [IO.File]::Exists($latencyPath) -and [IO.File]::ReadAllText($latencyPath).Trim() -eq '1'
     $inputDefaults = @{ InputMode='1'; Gun1='auto'; Gun2='disabled'; AntiAliasing='4'; VSync='0'; Aspect='16:9'; MouseSpeed='1.00'; MouseSmoothing='0' }
     $inputState = $inputDefaults.Clone()
     $choices = @{
@@ -591,10 +616,13 @@ function Show-Hotd4StartMenu {
             if($id -eq $inputState[$field]){$controls[$field].SelectedItem=$item}
         }
     }
+    $gyroPath=Join-Path $RecompDir 'gyro-profile.txt'
+    $controls.GyroAim.IsChecked=([IO.File]::Exists($gyroPath) -and [IO.File]::ReadAllText($gyroPath).Trim() -eq '1')
     $defaultInputHelp=$controls.GeneralInputHelp.Text
     $updateDeviceFields = {
         $mode=if($null -ne $controls.InputMode.SelectedItem){[string]$controls.InputMode.SelectedItem.Tag}else{'1'}
         $controls.KeyboardHelp.Visibility=if($mode -eq '5'){'Visible'}else{'Collapsed'}
+        $controls.GyroAim.Visibility=if($mode -eq '6'){'Visible'}else{'Collapsed'}
         $controls.GeneralInputHelp.Text=if($mode -eq '6'){'Gamepad: either stick aims. RT / A shoots, X / LB reloads, LT / B throws a grenade, Y / RB changes fire mode, and Menu starts. Click the left stick for a credit. View pauses. Restart after changing input mode.'}elseif($mode -eq '5'){'Use arrows for P1 and WASD for P2. P1 Shoot / Reload / Grenade: Right Ctrl / Right Shift / Right Alt. P2: Space / Q / E. Coin / Start: 5 / 1 for P1, 6 / 2 for P2. Customize all keys in Key Bindings. Restart after changing input mode.'}else{$defaultInputHelp}
         $controls.Gun1.IsEnabled=$mode -in '2','3','4'
         $controls.Gun2.IsEnabled=$mode -eq '2'
@@ -616,6 +644,7 @@ function Show-Hotd4StartMenu {
     . (Join-Path $RecompDir 'hotd4-controls.ps1')
     $bindingState=@{Data=(Read-Hotd4Controls $RecompDir);Working=$null;Capture=-1;Buttons=@{};Labels=@{};Status='Keyboard mode uses separate P1/P2 controls below. Shared Shoot / Reload / Grenade and Service apply to mouse/gun modes. Coin / Start and system keys are common.'}
     $catalog=@(Get-Hotd4ControlCatalog)
+    $p2GrenadeIndex=$catalog.Count-1
     $refreshBindings={
         $controls.ControlSummaryList.Children.Clear()
         $soloFile=Join-Path $RecompDir 'solo-player.txt'
@@ -627,9 +656,9 @@ function Show-Hotd4StartMenu {
             $bindingState.Labels[$i].Text=$text
             [Windows.Automation.AutomationProperties]::SetName($bindingState.Buttons[$i],"Bind $text")
         }}
-        $summary=if($inputState.InputMode -eq '5'){@(0,1,20,21,22,23,16,17,18,19,6,7,28,29,30,31,24,25,26,27)}else{@(0..15)}
-        $half=[int]($summary.Count/2);$controls.ControlSummaryList.Rows=$half
-        foreach($order in 0..($half-1)){foreach($offset in 0,$half){$i=$summary[$order+$offset];$row=$catalog[$i]
+        $summary=if($inputState.InputMode -eq '5'){@(0,1,20,21,22,23,16,17,18,19,6,7,28,29,30,31,24,25,26,27)}else{@(0..15)+$p2GrenadeIndex}
+        $half=[int][Math]::Ceiling($summary.Count/2);$controls.ControlSummaryList.Rows=$half
+        foreach($order in 0..($half-1)){foreach($offset in 0,$half){if($order+$offset -ge $summary.Count){continue};$i=$summary[$order+$offset];$row=$catalog[$i]
             $grid=[Windows.Controls.Grid]::new();$grid.Margin=[Windows.Thickness]::new(0,3,16,3)
             $label=[Windows.Controls.TextBlock]::new();$label.Text=$row[1];if($kateGuide){$label.Text=$label.Text.Replace('(P1)','(@)').Replace('(P2)','(P1)').Replace('(@)','(P2)')};$label.FontSize=14;$label.Foreground=[Windows.Media.Brushes]::LightGray
             $key=[Windows.Controls.TextBlock]::new();$key.Text=Get-Hotd4ControlSummary $bindingState.Data $i;$key.FontSize=14;$key.Foreground=[Windows.Media.BrushConverter]::new().ConvertFromString('#E9C38A');$key.HorizontalAlignment='Right'
@@ -640,20 +669,56 @@ function Show-Hotd4StartMenu {
     }
     $assignBinding={param([int]$Value)
         $i=$bindingState.Capture;if($i -lt 0 -or !$Value){return}
+        if($i -eq $p2GrenadeIndex -and $Value -eq 127){
+            $bindingState.Working['p2_grenade']=0;$bindingState.Capture=-1;$bindingState.Status='Shortcut cleared. Save to apply.';& $refreshBindings;return
+        }
         if($Value -lt 0 -and $i -notin 2,3,4,5){$bindingState.Status='Choose a keyboard key for this action.';& $refreshBindings;return}
-        foreach($other in 0..($catalog.Count-1)){if($other -ne $i -and $bindingState.Working[$catalog[$other][0]] -eq $Value -and (Test-Hotd4BindingConflict $catalog[$i][0] $catalog[$other][0])){$bindingState.Status="$(Get-Hotd4BindingName $Value) is already assigned to $($bindingState.Labels[$other].Text). Choose another key.";& $refreshBindings;return}}
-        $bindingState.Working[$catalog[$i][0]]=$Value;$bindingState.Capture=-1;$bindingState.Status='Binding changed. Save to apply.';& $refreshBindings
+        $id=$catalog[$i][0]
+        $old=[int]$bindingState.Working[$id]
+        $owners=@(foreach($j in 0..($catalog.Count-1)){
+            $key=$catalog[$j][0]
+            if($j -ne $i -and $bindingState.Working[$key] -eq $Value -and (Test-Hotd4BindingConflict $id $key)){$j}
+        })
+        $bindingState.Status='Binding changed. Save to apply.'
+        if($owners.Count){
+            $names=($owners | ForEach-Object {$bindingState.Labels[$_].Text}) -join ', '
+            $reason=$null
+            $other=$catalog[$owners[0]][0]
+            if($owners.Count -gt 1){$reason='Multiple actions share this key.'}
+            elseif($old -eq 0){$reason='Assign a free key first so the two actions can swap.'}
+            elseif($old -lt 0 -and $other -notin 'trigger','reload','action','firemode'){
+                $reason='The other action needs a keyboard key.'
+            }else{
+                foreach($k in 0..($catalog.Count-1)){
+                    $row=$catalog[$k]
+                    if($row[0] -notin $id,$other -and $bindingState.Working[$row[0]] -eq $old -and (Test-Hotd4BindingConflict $other $row[0])){
+                        $reason="$(Get-Hotd4BindingName $old) is also used by $($bindingState.Labels[$k].Text)."
+                        break
+                    }
+                }
+            }
+            if($reason){
+                $bindingState.Status="Conflict: $(Get-Hotd4BindingName $Value) is assigned to $names. $reason Choose another key."
+                & $refreshBindings
+                return
+            }
+            $bindingState.Working[$other]=$old
+            $bindingState.Status="Swapped: $($bindingState.Labels[$i].Text) = $(Get-Hotd4BindingName $Value), $names = $(Get-Hotd4BindingName $old). Save to apply."
+        }
+        $bindingState.Working[$id]=$Value
+        $bindingState.Capture=-1
+        & $refreshBindings
     }
     foreach($group in 0,1){
         $heading=[Windows.Controls.TextBlock]::new();$heading.Text=if($group){'Keyboard Players (Keyboard input mode)'}else{'Common / Mouse / Lightgun'};$heading.FontSize=18;$heading.Foreground=[Windows.Media.Brushes]::LightGoldenrodYellow;$heading.Margin=[Windows.Thickness]::new(0,8,0,8);[void]$controls.BindingsList.Children.Add($heading)
-        $groupGrid=[Windows.Controls.Primitives.UniformGrid]::new();$groupGrid.Columns=2;$groupGrid.Rows=if($group){9}else{8};[void]$controls.BindingsList.Children.Add($groupGrid)
-        $indices=if($group){@(16,24,17,25,18,26,19,27,20,28,21,29,22,30,23,31,32)}else{@(0,8,1,9,2,10,3,11,4,12,5,13,6,14,7,15)}
+        $groupGrid=[Windows.Controls.Primitives.UniformGrid]::new();$groupGrid.Columns=2;$groupGrid.Rows=9;[void]$controls.BindingsList.Children.Add($groupGrid)
+        $indices=if($group){@(16,24,17,25,18,26,19,27,20,28,21,29,22,30,23,31,32)}else{@(0,8,1,9,2,10,3,11,4,$p2GrenadeIndex,5,12,6,13,7,14,15)}
         foreach($i in $indices){
         $grid=[Windows.Controls.Grid]::new();$grid.Margin=[Windows.Thickness]::new(0,0,16,7)
         $label=[Windows.Controls.TextBlock]::new();$label.Text=$catalog[$i][1];$label.FontSize=16;$label.VerticalAlignment='Center';$label.Margin=[Windows.Thickness]::new(12,0,0,0)
         $button=[Windows.Controls.Button]::new();$button.Width=205;$button.Height=38;$button.FontSize=15;$button.HorizontalAlignment='Right';$button.Tag=$i;$button.Margin=[Windows.Thickness]::new(0)
         [Windows.Automation.AutomationProperties]::SetName($button,"Bind $($catalog[$i][1])")
-        $button.Add_Click({param($sender,$eventArgs) $bindingState.Capture=[int]$sender.Tag;$bindingState.Status=if($bindingState.Capture -eq 11){'Press a key. Escape binds Esc; Cancel Capture stops.'}else{'Press a key (Esc cancels). Mouse buttons can bind Shoot, Reload, Grenade or Fire Mode.'};& $refreshBindings})
+        $button.Add_Click({param($sender,$eventArgs) $bindingState.Capture=[int]$sender.Tag;$bindingState.Status=if($bindingState.Capture -eq 11){'Press a key. Escape binds Esc; Cancel Capture stops.'}elseif($bindingState.Capture -eq $p2GrenadeIndex){'Press a key. Delete clears the shortcut. Esc cancels.'}else{'Press a key (Esc cancels). Occupied keys swap when compatible. Mouse buttons can bind Shoot, Reload, Grenade or Fire Mode.'};& $refreshBindings})
         $bindingState.Buttons[$i]=$button;$bindingState.Labels[$i]=$label;[void]$grid.Children.Add($label);[void]$grid.Children.Add($button);[void]$groupGrid.Children.Add($grid)
     }}
     $openBindings={
@@ -665,10 +730,23 @@ function Show-Hotd4StartMenu {
     $controls.CancelBinding.Add_Click({$bindingState.Capture=-1;$bindingState.Status='Capture cancelled.';& $refreshBindings})
     $controls.ResetBindings.Add_Click({$bindingState.Capture=-1;foreach($row in $catalog){$bindingState.Working[$row[0]]=$row[2]};$bindingState.Status='Default keys restored. Save to apply.';& $refreshBindings})
     $controls.SaveBindings.Add_Click({
-        try{Write-Hotd4Controls $RecompDir $bindingState.Working;$bindingState.Data=Read-Hotd4Controls $RecompDir;$bindingState.Capture=-1;$bindingState.Status='Bindings saved.';& $refreshBindings;& $showPage 'MainPage'}
+        try{Write-Hotd4Controls $RecompDir $bindingState.Working;$bindingState.Data=Read-Hotd4Controls $RecompDir
+            foreach($row in $catalog){
+                if($bindingState.Data.Values[$row[0]] -ne $bindingState.Working[$row[0]]){throw "Could not verify $($row[1]) in controls-profile.txt."}
+            }
+            $bindingState.Capture=-1;$bindingState.Status='Bindings saved.' ;& $refreshBindings;& $showPage 'MainPage'}
         catch{$bindingState.Status=$_.Exception.Message;& $refreshBindings}
     })
-    $controls.BindingsBack.Add_Click({$bindingState.Capture=-1;$bindingState.Data=Read-Hotd4Controls $RecompDir;& $refreshBindings;& $showPage 'OptionsPage'})
+    $controls.BindingsBack.Add_Click({
+        foreach($row in $catalog){
+            if($bindingState.Data.Values[$row[0]] -ne $bindingState.Working[$row[0]]){
+                $answer=[Windows.MessageBox]::Show($window,'Save your changed bindings before going back?','Controls','YesNoCancel','Question')
+                if($answer -eq 'Cancel'){return}
+                if($answer -eq 'Yes'){$controls.SaveBindings.RaiseEvent([Windows.RoutedEventArgs]::new([Windows.Controls.Button]::ClickEvent));return}
+                break
+            }
+        }
+        $bindingState.Capture=-1;$bindingState.Data=Read-Hotd4Controls $RecompDir;& $refreshBindings;& $showPage 'OptionsPage'})
     $window.Add_PreviewMouseDown({param($sender,$eventArgs)
         if($bindingState.Capture -lt 0){return}
         $target=$eventArgs.OriginalSource
@@ -815,6 +893,8 @@ function Show-Hotd4StartMenu {
     $controls.InputOptions.Add_Click({ & $showPage 'InputPage' })
     $controls.InputBack.Add_Click({ & $showPage 'OptionsPage' })
     $controls.SaveInput.Add_Click({
+        [IO.File]::WriteAllText((Join-Path $RecompDir 'low-latency.txt'),[string][int]$controls.LowLatency.IsChecked)
+        [IO.File]::WriteAllText($gyroPath,[string][int]$controls.GyroAim.IsChecked)
         foreach($field in 'InputMode','Gun1','Gun2','AntiAliasing','VSync','MouseSpeed','MouseSmoothing') {
             $selected = [string]$controls[$field].SelectedItem.Tag
             if ($field -in 'MouseSpeed','MouseSmoothing' -and $selected -eq $inputState[$field]) { continue }
@@ -839,6 +919,13 @@ function Show-Hotd4StartMenu {
         }
     })
     $controls.AchievementsBack.Add_Click({ & $showPage 'MainPage'; [void]$controls.Achievements.Focus() })
+    $window.FindName('CoffeeLink').Add_Click({
+        try {
+            $link = [Diagnostics.ProcessStartInfo]::new('https://ko-fi.com/sveakungen')
+            $link.UseShellExecute = $true
+            [void][Diagnostics.Process]::Start($link)
+        } catch { [void][Windows.MessageBox]::Show('Could not open Ko-fi in your browser.', 'Ko-fi') }
+    })
     $controls.Quit.Add_Click( { $window.Close() } )
     $controls.ChapterBack.Add_Click( { & $showPage 'MainPage'; [void] $controls.Chapters.Focus() } )
     $controls.OptionsBack.Add_Click( { & $updateSindenBorder; & $showPage 'MainPage'; [void] $controls.Options.Focus() } )

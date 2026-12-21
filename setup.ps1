@@ -1,5 +1,5 @@
 ﻿[CmdletBinding()]
-param([string]$DumpPath,[string]$InstallDir,[string]$ToolchainPath,[int]$Jobs=0,[switch]$ValidateOnly,[switch]$NoDownload,[switch]$OpenXR,[switch]$RepairTools,[switch]$StageUpdate)
+param([string]$DumpPath,[string]$InstallDir,[string]$ToolchainPath,[int]$Jobs=0,[switch]$ValidateOnly,[switch]$NoDownload,[switch]$OpenXR,[switch]$RepairTools,[switch]$StageUpdate,[switch]$RecompPrepare)
 $ErrorActionPreference='Stop'
 $ProgressPreference='SilentlyContinue'
 [Net.ServicePointManager]::SecurityProtocol=[Net.SecurityProtocolType]::Tls12
@@ -24,6 +24,11 @@ try {
     }
     . (Join-Path $PSScriptRoot 'tools\setup_support.ps1')
     Set-BuilderPhase '1/6 Package and dump verification'
+    if($RecompPrepare){
+        if(!$env:HOTD4_PREPARE_DUMP -or !$env:RECOMPLAUNCHER_DATA){throw 'Easy Setup requires a dump folder and RecompLauncher data directory.'}
+        $DumpPath=$env:HOTD4_PREPARE_DUMP
+        $InstallDir=Join-Path $env:RECOMPLAUNCHER_DATA 'HOTD4-PC'
+    }
     $interactive = !$DumpPath
     if($interactive){
         . (Join-Path $PSScriptRoot 'tools/setup_paths.ps1')
@@ -145,15 +150,13 @@ try {
         if($NoDownload){throw ('Cached build tools need repair: '+($problems -join ', ')+'. Run Setup without -NoDownload to repair them; use -RepairTools for a fresh tool cache if needed.')}
         Write-Host ('Installing/repairing compiler and runtime packages: '+($problems -join ', '))
         Invoke-Checked $bash @('--login','-c','pacman -Syu --noconfirm') -AllowFailure
-        Invoke-Checked $bash @('--login','-c','pacman -Syu --noconfirm && pacman -S --noconfirm mingw-w64-x86_64-gcc mingw-w64-x86_64-gcc-libs mingw-w64-x86_64-cmake mingw-w64-x86_64-ninja mingw-w64-x86_64-python mingw-w64-x86_64-python-capstone mingw-w64-x86_64-SDL2 mingw-w64-x86_64-glew mingw-w64-x86_64-openal mingw-w64-x86_64-zlib') -Attempts 3
+        Invoke-Checked $bash @('--login','-c','pacman -Syu --noconfirm && pacman -S --noconfirm mingw-w64-x86_64-gcc mingw-w64-x86_64-gcc-libs mingw-w64-x86_64-cmake mingw-w64-x86_64-ninja mingw-w64-x86_64-python mingw-w64-x86_64-python-capstone mingw-w64-x86_64-SDL2 mingw-w64-x86_64-sdl3 mingw-w64-x86_64-glew mingw-w64-x86_64-openal mingw-w64-x86_64-zlib') -Attempts 3
         $problems=@(Get-BuilderToolProblems $ToolchainPath)
         if($problems.Count){throw ('The tool cache is still incomplete: '+($problems -join ', ')+'. Run Setup -RepairTools to rebuild the cache. The old cache will be preserved.')}
     }else{Write-Host 'Existing compiler, headers and Python import verified.'}
     Set-Content -LiteralPath $ready -Value '1'
-    if($OpenXR -and !(Test-Path -LiteralPath (Join-Path $ToolchainPath 'mingw64\lib\cmake\openxr\OpenXRConfig.cmake'))){
-        if($NoDownload){throw 'OpenXR SDK is missing. Run without -NoDownload to install it automatically.'}
-        Write-Host 'Installing the OpenXR build dependency...'
-        Invoke-Checked $bash @('--login','-c','pacman -S --noconfirm mingw-w64-x86_64-openxr-sdk') -Attempts 3
+    if($OpenXR){
+        Install-BuilderOpenXR -Toolchain $ToolchainPath -NoDownload:$NoDownload
     }
     Set-BuilderPhase '4/6 Isolated Python dependencies'
     $python=Join-Path $ToolchainPath 'mingw64\bin\python.exe'
@@ -183,7 +186,7 @@ try {
         Write-Warning 'The game was installed, but the optional menu background could not be rendered. See HOTD4_Recomp\menu-background.log. Run Setup again to retry; the plain menu remains available.'
     }
     if($OpenXR){Write-Host "VR launcher: $(Join-Path $InstallDir 'Play HOTD4 (VR OpenXR).cmd')"}
-    if(!$StageUpdate){
+    if(!$StageUpdate -and !$RecompPrepare){
         . (Join-Path $PSScriptRoot 'tools/setup_paths.ps1')
         Save-BuilderPathHistory 'Normal' $dump $InstallDir
     }

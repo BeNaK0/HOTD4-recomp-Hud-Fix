@@ -18,6 +18,7 @@
  */
 
 #include <stdio.h>
+#include <stdlib.h>
 #include <time.h>
 #include <string.h>
 #include <zlib.h>
@@ -421,17 +422,98 @@ static void nvram_read(void)
     fclose(f);
 }
 
-static void nvram_save(void)
+static int nvram_commit(const unsigned char *sram, const unsigned char *eeprom)
 {
     LgAtomicFile file;
     if (!lg_atomic_file_begin(&file,nvram_path())) {
-        fprintf(stderr,"[sega] cannot open cabinet save temporary file\n");return;
+        fprintf(stderr,"[sega] cannot open cabinet save temporary file\n");
+        return 0;
     }
-    if (fwrite(g_sram,1,sizeof g_sram,file.stream)!=sizeof g_sram ||
-        fwrite(g_eeprom,1,sizeof g_eeprom,file.stream)!=sizeof g_eeprom) {
-        lg_atomic_file_abort(&file);fprintf(stderr,"[sega] cabinet save write failed\n");return;
+    if (fwrite(sram,1,SRAM_SIZE,file.stream)!=SRAM_SIZE ||
+        fwrite(eeprom,1,EEPROM_SIZE,file.stream)!=EEPROM_SIZE) {
+        lg_atomic_file_abort(&file);
+        fprintf(stderr,"[sega] cabinet save write failed\n");
+        return 0;
     }
-    if (!lg_atomic_file_commit(&file)) fprintf(stderr,"[sega] cabinet save replacement failed\n");
+    if (!lg_atomic_file_commit(&file)) {
+        fprintf(stderr,"[sega] cabinet save replacement failed\n");
+        return 0;
+    }
+    return 1;
+}
+
+#ifdef _WIN32
+/* HOTD4 periodically updates both copies of its bookkeeping record. Keep
+ * reads coherent in RAM and serialize durable replacements on one thread.
+ * Only the worker touches snapshot. No disk I/O under the guest lock during play. */
+static pthread_cond_t nv_wake = PTHREAD_COND_INITIALIZER;
+static pthread_t nv_thread;
+static int nv_started, nv_pending, nv_stopping, nv_failed;
+static unsigned char snapshot[SRAM_SIZE + EEPROM_SIZE];
+
+static void *nvram_writer(void *unused)
+{
+    (void)unused;
+    pthread_mutex_lock(&g_nvram_mutex);
+    for (;;) {
+        while (!nv_pending && !nv_stopping)
+            pthread_cond_wait(&nv_wake, &g_nvram_mutex);
+        if (!nv_pending) break;
+        nv_pending = 0;
+        memcpy(snapshot, g_sram, SRAM_SIZE);
+        memcpy(snapshot + SRAM_SIZE, g_eeprom, EEPROM_SIZE);
+        pthread_mutex_unlock(&g_nvram_mutex);
+        int ok = nvram_commit(snapshot, snapshot + SRAM_SIZE);
+        pthread_mutex_lock(&g_nvram_mutex);
+        nv_failed = !ok;
+    }
+    nv_started = 0;
+    /* Shutdown only. Do not retry an obsolete snapshot over newer data.
+     * Allow a briefly locked destination to become available. */
+    if (nv_failed || memcmp(snapshot, g_sram, SRAM_SIZE) ||
+        memcmp(snapshot + SRAM_SIZE, g_eeprom, EEPROM_SIZE)) {
+        for (int attempt = 0; attempt < 3; ++attempt) {
+            Sleep(20u << attempt);
+            if (nvram_commit(g_sram, g_eeprom)) break;
+        }
+    }
+    pthread_mutex_unlock(&g_nvram_mutex);
+    return NULL;
+}
+
+static void nvram_finish(void)
+{
+    pthread_mutex_lock(&g_nvram_mutex);
+    if (!nv_started) {
+        pthread_mutex_unlock(&g_nvram_mutex);
+        return;
+    }
+    nv_stopping = 1;
+    pthread_cond_signal(&nv_wake);
+    pthread_mutex_unlock(&g_nvram_mutex);
+    pthread_join(nv_thread, NULL);
+}
+#endif
+
+/* Called with g_nvram_mutex held. Fall back to the original synchronous
+ * path if the worker or its shutdown hook cannot be established. */
+static void nvram_save(void)
+{
+#ifdef _WIN32
+    if (!nv_started && !nv_stopping) {
+        const char *sync = getenv("HOTD4_SYNC_NVRAM");
+        if ((sync && !strcmp(sync, "1")) || atexit(nvram_finish) ||
+            pthread_create(&nv_thread, NULL, nvram_writer, NULL))
+            nv_stopping = 1;
+        else nv_started = 1;
+    }
+    if (nv_started) {
+        nv_pending = 1;
+        pthread_cond_signal(&nv_wake);
+        return;
+    }
+#endif
+    nvram_commit(g_sram, g_eeprom);
 }
 
 /* The wrappers answer 0, or -12 the way the real ones do when the base board

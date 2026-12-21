@@ -1,10 +1,22 @@
 # HOTD4 Local Builder
 
+**Windows OpenXR setup.** Select **Yes** when Setup asks to build the optional VR version. If the MINGW64 SDK is missing, Setup downloads the archived MSYS2 OpenXR SDK 1.1.62-1, verifies its size and SHA-256, and installs it in the builder's isolated toolchain. A complete existing SDK is reused. For desktop only, select **No**. Playing in VR requires a compatible headset and an active OpenXR runtime.
+
+## Support the project
+
+Enjoying The House of the Dead 4? If you'd like to help me keep testing light guns and improving local co-op, you can [buy me a coffee on Ko-fi](https://ko-fi.com/sveakungen). Contributions are optional. Thanks for playing and sharing your feedback!
+
 ## Gamepad
 
 In the Windows desktop launcher, choose **Gamepad (P1 + P2)** in **Settings → Graphics / Input** and save. The first controller is assigned to P1 and the second to P2. Either stick aims. **RT / A** shoots, **X / LB** reloads, **LT / B** throws a grenade, **Y / RB** changes fire mode and **Menu / Start** joins. Click the left stick to insert a credit. **View / Back** opens the pause menu, where the D-pad navigates and **A** selects.
 
 Download and extract **HOTD4-Local-Builder-v*.zip** from the [latest release](https://github.com/davidptrssvea/HOTD4-recomp/releases/latest). Run **Setup.cmd**, select your own extracted arcade dump, then wait for the local build. Open **HOTD4-PC\Play HOTD4.exe** for the graphical menu or **Model Viewer.exe** to go directly to the viewer. All menus are in English.
+
+### RecompLauncher on Windows
+
+Use Easy Setup and select the extracted arcade dump (the disk0 folder). Setup builds the game under `recompdata/HOTD4-PC`. After the build completes, Play opens the HOTD 4 menu. Use `--no-launcher` to skip the menu.
+
+If you selected `Setup.cmd` as the game program in an older installation, use **Manage > Set Game Executable** to select the installed `Play HOTD4.exe` instead. For a manual installation this is normally in `HOTD4-PC` next to the builder. Keep using your existing installation folder if you want to keep its settings and saves. Running Setup.cmd yourself still opens the installer.
 
 To update, extract the new builder and run `Setup.cmd -InstallDir "C:\Path\To\HOTD4-PC"`, using your existing installation path. Select the same arcade dump when prompted. This keeps your settings, cabinet saves and trophies.
 
@@ -115,9 +127,9 @@ The PNG excludes the photo guide, recomp crosshair, trophy notifications and Sin
 
 ## Model Viewer
 
-Choose **Model Viewer** in the start menu or open **Model Viewer.exe** from a current installation folder. Search by character name, model filename or bank, drag to rotate, scroll to zoom, and double-click to reset. The viewer reads static meshes, original diffuse textures and alpha directly from the local model and texture banks. The preview uses fixed lighting, and surfaces without an available diffuse texture use the model's material color. The list starts with **Main models**, which shows one primary mesh per character family where the banks identify one. Alternate meshes, level geometry and props remain searchable. Named characters show their archive filename beneath the name. **HD textures** upscales and sharpens the original diffuse textures for James Taylor, Kate Green and Justice locally. The viewer also uses matching replacements from the optional local HD test pack. Other surfaces use the original textures. Choose **Original textures** to compare.
+Choose **Model Viewer** in the start menu or open **Model Viewer.exe** from a current installation folder. Search by character name, model filename or bank. Drag with the left mouse button to rotate, drag with the middle button to pan, scroll to zoom, and double-click with the left button to reset the view. The viewer reads static meshes, original diffuse textures and alpha directly from the local model and texture banks. The preview uses fixed lighting, and surfaces without an available diffuse texture use the model's material color. The list starts with **Main models**, which shows one primary mesh per character family where the banks identify one. Alternate meshes, level geometry and props remain searchable. Named characters show their archive filename beneath the name. **HD textures** upscales and sharpens the original diffuse textures for James Taylor, Kate Green and Justice locally. The viewer also uses matching replacements from the optional local HD test pack. Other surfaces use the original textures. Choose **Original textures** to compare.
 
-Filter the catalogue by **Enemies**, **Bosses**, **Players**, **Weapons**, **Environments**, **Props & Items**, **Effects & UI**, or **Other**. The viewer preselects a clip when one is available, with idle and walking clips preferred. Press **Play** to start it or choose another clip from the list. The animation controls are hidden for models without clips. Use **Pause**, the timeline, **Loop**, or **Bind pose** to inspect individual frames. The viewer reads original skeletal motion keys, joint hierarchy and skin weights from the same local dump. Clips are matched using archive names and compatible joint layouts. The preview follows the model as it moves.
+Filter the catalogue by **Enemies**, **Bosses**, **Players**, **Weapons**, **Environments**, **Props & Items**, **Effects & UI**, or **Other**. The viewer preselects a clip when one is available, with idle and walking clips preferred. Press **Play** to start it or choose another clip from the list. The animation controls are hidden for models without clips. Use **Pause**, the timeline, **Loop**, or **Bind pose** to inspect individual frames. The viewer reads original skeletal motion keys, joint hierarchy and skin weights from the same local dump. Clips are matched using archive names and compatible joint layouts. **Follow Model** is enabled by default. Turn it off to hold the current framing while playing or scrubbing the animation. **Reset view** recenters the current frame and clears the pan, rotation, and zoom.
 
 The bank and Sega NN format layouts were cross-checked against [Sega NN Tools](https://github.com/Argx2121/Sega_NN_tools).
 
@@ -130,6 +142,8 @@ Scores follow the original game rules: qualify for the ranking and confirm your 
 ## Key bindings and controls overview
 
 Open **Settings > Key Bindings** to change Add Coin, Start, Shoot, Reload / Shake, Grenade, Fire Mode, Test Menu, Service, Mute, Pause, Restart, Fullscreen, Toggle Crosshair and Mouse Lock. P1 and P2 have separate coin/start bindings. Click an action and press the desired key, then choose **Save & Back**. Mouse buttons can be assigned to the four shooting actions. Duplicate assignments are rejected. **Reset Defaults** restores the factory keys; save to apply.
+
+**P2 Grenade Shortcut** can be assigned a keyboard key when using mouse, lightgun or gamepad input. It starts unbound so it cannot override any saved key. Press **Delete** while capturing this shortcut to clear it. In **Keyboard (P1 + P2)** mode, use **P2 Grenade (Keyboard)** instead.
 
 The start menu displays all current controls, including Add Coin and Start. The chapter-selection hint also follows the selected Restart key. In the native pause menu, open **Settings > Input & Anti-Aliasing > Key Bindings**; changes there apply and save immediately. Esc goes back inside menus or cancels a pending capture; use Cancel when binding Esc to Pause.
 
@@ -178,6 +192,12 @@ The X-button render-target dump requires the developer switch `LINDBERGH_XR_DEBU
 On the desktop, select **960 Ã— 540** or **1280 Ã— 720** under **Settings > Render Resolution**. **Display Mode** independently controls whether the game uses a window or borderless fullscreen. Turn MSAA off under **Settings > Input & Anti-Aliasing** and restart the game to apply it.
 
 **Render Resolution** accepts presets or a size you enter, such as **2560x1440**. **Desktop** uses the screen dimensions. The game fits its 16:9 picture within the window or desktop, with rendering capped at 3840 Ã— 2160. Ultrawide screens show centered gameplay with side bars.
+
+## Recording intermittent freezes
+
+Run **Play HOTD4 (Performance Log).cmd** and play until you notice a freeze. Quit normally and attach the newest CSV from **Performance Logs**. Mention the chapter, what was on screen and whether the same section stalls on a second run. Avoid pausing during the measurement.
+
+On desktop OpenGL, compare `frame_ms` with `swap_ms`, the time spent inside the window swap call. A large frame interval with a short swap puts most of the delay outside that call. A long swap can include driver and display synchronization waits. Neither measurement alone identifies the cause. An empty swap field means the measurement was unavailable.
 
 ## Recording the Chapter 1 elevator slowdown
 
@@ -249,3 +269,23 @@ To add the updater to an installation from an earlier release, run this builder'
 Manual Setup remembers your last successfully used **arcade dump** and **installation** folders, separately for HOTD4, Special and EX. Both paths are shown in the opening dialog; edit them or use **Browse** beside either field. Cancelled/failed builds and validation-only runs do not replace the last successful choices. Explicit command-line paths still take precedence, and the launcher updater remains automatic and does not change this history.
 
 Folder history is stored locally in `%LOCALAPPDATA%\HOTD-Setup\Normal.json`, `Special.json` or `EX.json`. It contains paths only. A deleted/moved dump can be replaced using Browse; a corrupt history file falls back to the usual defaults. Settings and cabinet saves remain in your installed game folder.
+
+## Optional gyro aim (Windows desktop)
+
+Select Gamepad under Input Mode, check Gyro aim, save and restart. Click the right stick to center. Both players can use their sticks as usual. SDL must see the controller's motion sensor. A virtual Xbox controller may hide it.
+
+Set HOTD4_LEGACY_PACING=1 before launching to compare with the previous desktop 60 Hz timer. Remove this environment variable to restore the new timing.
+
+The Performance Log CSV also records input_ms, the accumulated time spent handling input events between recorded presentations. Input and rendering can overlap. Compare spikes in this column with frame_ms and swap_ms.
+
+## Cabinet saves on Windows
+
+From v1.3.33, the game updates cabinet memory immediately and writes snapshots in the background. Normal exit waits for outstanding writes. Avoid force-quitting while a save is pending. The existing NVRAM format and file location are unchanged.
+
+For troubleshooting only, set HOTD4_SYNC_NVRAM=1 before launching to compare with the old synchronous save path. Remove the variable to restore background saves. This is independent of HOTD4_LEGACY_PACING.
+
+## Windows desktop controls and widescreen HUD (v1.3.34)
+
+To use **1** for P1 Coin and **2** for P1 Start, bind Coin first and then Start. With the default layout this moves P2 Start to **5**. The top number row and the numeric keypad are separate. Click **Save** in the launcher. Back or Esc asks about unsaved changes after capture ends. The pause menu saves compatible swaps immediately. If an action cannot swap, choose an unused key first.
+
+On 16:9 displays the weak-point target uses its projected screen position. Player labels, grenades and lives use mirrored edge offsets relative to the ammo column. Native 4:3 positioning is unchanged.

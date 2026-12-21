@@ -373,6 +373,34 @@ static unsigned g_pad_held;   /* both pads, as cabinet bits */
 #ifdef HOTD4_DESKTOP_PAUSE
 static double gamepad_x[2]={0.5,0.5}, gamepad_y[2]={0.5,0.5};
 static int gamepad_ready[2];
+#if SDL_VERSION_ATLEAST(2,0,14)
+static int gyro_state[2];
+static void gyro_aim(SDL_GameController *pad,int p,double dt)
+{
+    if(!gyro_state[p]){
+        char mode[8];
+        gyro_state[p]=-1;
+        if(input_read("gyro-profile.txt",mode,sizeof mode) && !strcmp(mode,"1")){
+            if(SDL_GameControllerHasSensor(pad,SDL_SENSOR_GYRO) &&
+               SDL_GameControllerSetSensorEnabled(pad,SDL_SENSOR_GYRO,SDL_TRUE)==0)
+                gyro_state[p]=1;
+            fprintf(stderr,"[pad] P%d gyro %s\n",p+1,gyro_state[p]>0?"enabled":"unavailable, using sticks");
+        }
+    }
+    if(gyro_state[p]<0)return;
+    if(SDL_GameControllerGetButton(pad,SDL_CONTROLLER_BUTTON_RIGHTSTICK)){
+        gamepad_x[p]=gamepad_y[p]=0.5;
+        return;
+    }
+    float rate[3];
+    if(SDL_GameControllerGetSensorData(pad,SDL_SENSOR_GYRO,rate,3)!=0 ||
+       !isfinite(rate[0]) || !isfinite(rate[1]))return;
+    if(fabs(rate[1])>0.025)
+        gamepad_x[p]=fmin(1.0,fmax(0.0,gamepad_x[p]-rate[1]*dt*g_win.h/g_win.w));
+    if(fabs(rate[0])>0.025)
+        gamepad_y[p]=fmin(1.0,fmax(0.0,gamepad_y[p]-rate[0]*dt));
+}
+#endif
 static unsigned gamepad_pause_held;
 static Uint64 gamepad_clock;
 
@@ -397,6 +425,9 @@ static void gamepad_aim(SDL_GameController *pad, int player, double dt)
         gamepad_x[player]=fmin(1.0,fmax(0.0,gamepad_x[player]+x*movement*g_win.h/g_win.w));
         gamepad_y[player]=fmin(1.0,fmax(0.0,gamepad_y[player]+y*movement));
     }
+#if SDL_VERSION_ATLEAST(2,0,14)
+    gyro_aim(pad,player,dt);
+#endif
     const int px=(int)lround(gamepad_x[player]*(g_win.w-1));
     const int py=(int)lround(gamepad_y[player]*(g_win.h-1));
     if(player){g_gun2_px=px;g_gun2_py=py;}
@@ -471,6 +502,9 @@ static void pad_event(const SDL_Event *e)
                 g_pad[i] = NULL;
 #ifdef HOTD4_DESKTOP_PAUSE
                 gamepad_ready[i]=0;
+#if SDL_VERSION_ATLEAST(2,0,14)
+                gyro_state[i]=0;
+#endif
 #endif
             }
         }
@@ -576,6 +610,13 @@ static int cabinet_input(int bind, int down)
     int actions=ACT_COUNT;
 #ifdef HOTD4_DESKTOP_PAUSE
     actions=11;
+    if (!input_keyboard_active && hc_matches(HC_P2_GRENADE, bind)) {
+        /* Pulse the switch independently of held mouse, gun and gamepad buttons.
+         * Solo Kate swaps both cabinet players after this input is collected. */
+        if (down && !raw_suspended)
+            g_cab_latch |= host_solo_player() ? CAB_P1_ACTION : CAB_P2_ACTION;
+        return 1;
+    }
 #endif
     for (int a = 0; a < actions; a++)
         if (!(input_keyboard_active && ((a>=ACT_TRIGGER && a<=ACT_FIREMODE)||a==ACT_SERVICE)) && st->bind[a] == bind) { cabinet_action((HostAction)a, down); hit = 1; }
@@ -605,7 +646,7 @@ static void keyboard_publish(void)
 static int keyboard_event(int key,int down)
 {
  if(!input_keyboard_active||raw_suspended)return 0;
- for(int i=HC_KB1_UP;i<HC_COUNT;i++)if(hc_matches(i,key)){
+ for(int i=HC_KB1_UP;i<=HC_KB_SERVICE;i++)if(hc_matches(i,key)){
   if(i==HC_KB_SERVICE){cabinet_action(ACT_SERVICE,down);return 1;}
   int player=(i-HC_KB1_UP)/8,action=(i-HC_KB1_UP)%8;
   if(action<4)keyboard_aim_key(&keyboard_aim,player,1u<<action,down);
@@ -854,8 +895,34 @@ static void cabinet_p2_test(void)
     } else if (g_frame % 40u < 20u) g_auto |= CAB_P2_TRIGGER;
 }
 
+/* Poll again just before the first JVS sample of each frame. Keep the
+   normal window pump for menus and focus. Only the SDL owner polls events. */
+static void pump(void);
+static SDL_threadID input_owner;
+static int low_latency_enabled(void)
+{
+#if defined(_WIN32) && !defined(LINDBERGH_OPENXR) && !defined(LINDBERGH_VULKAN)
+    static int enabled = -1;
+    if (enabled < 0) {
+        enabled = env_int("LINDBERGH_LOW_LATENCY",0) == 1;
+#ifdef HOTD4_DESKTOP_PAUSE
+        char value[16];
+        if (input_read("low-latency.txt",value,sizeof value)) enabled = !strcmp(value,"1");
+#endif
+    }
+    return enabled;
+#else
+    return 0;
+#endif
+}
+
 void host_cabinet_input(CabinetInput *out)
 {
+    static unsigned sampled = ~0u;
+    if (low_latency_enabled() && input_owner == SDL_ThreadID() && sampled != g_frame) {
+        sampled = g_frame;
+        pump();
+    }
     cabinet_autostart();
     cabinet_script();
     double w = g_win.w ? g_win.w : DEFAULT_W, h = g_win.h ? g_win.h : DEFAULT_H;
@@ -1051,8 +1118,13 @@ static void raw_mouse_publish(void)
 static void pump(void)
 {
     SDL_Event e;
+    Uint64 input_begin=frame_timing_on ? SDL_GetPerformanceCounter() : 0;
+    if (!input_owner) input_owner = SDL_ThreadID();
     fake_keys();
     while (SDL_PollEvent(&e)) {
+#ifdef HOTD4_DESKTOP_PAUSE
+        hc_number_row(&e);
+#endif
         switch (e.type) {
         case SDL_CONTROLLERDEVICEADDED:
         case SDL_CONTROLLERDEVICEREMOVED:
@@ -1229,6 +1301,7 @@ static void pump(void)
     keyboard_publish();
 #endif
     if(!input_keyboard_active)pad_poll();
+    if(input_begin)frame_timing_input(SDL_GetPerformanceCounter()-input_begin);
 }
 
 
@@ -1637,7 +1710,7 @@ static void host_frame_done(void);
 
 void host_swap(void)
 {
-    pace();
+    if (!low_latency_enabled()) pace();
     {   /* LINDBERGH_RESIZE_AT=frame,WxH: resize the window then - a test */
         static int at = -1, rw, rh;
         if (at < 0) { const char *v = getenv("LINDBERGH_RESIZE_AT"); at = 0;
@@ -1671,6 +1744,7 @@ void host_swap(void)
         glq_wait(prev);
         prev = job;
     } else frame_gl(NULL);
+    if (low_latency_enabled()) pace();
     host_frame_done();
 }
 
@@ -2561,6 +2635,7 @@ static int hotd4_pause_loop(int w, int h)
         for (;;) {
             SDL_Event event;
             if (!SDL_WaitEventTimeout(&event, 50)) continue;
+            hc_number_row(&event);
             int activate = 0, delta = 0, redraw = 0;
             if (event.type == SDL_QUIT) { action = MAIN_MENU; break; }
             if (event.type == SDL_CONTROLLERDEVICEADDED || event.type == SDL_CONTROLLERDEVICEREMOVED)
@@ -2807,6 +2882,7 @@ static void frame_gl(void *arg)
     if (frame_timing_on) frame_timing_record(g_frame,SDL_GetPerformanceCounter(),SDL_GetPerformanceFrequency());
     g_t_submit += since_mark();
 #else
+    uint64_t swap_ticks = UINT64_MAX;
     if (stereo_enabled()) {             /* draw the second eye, show both */
         stereo_frame_end();
         { int pw, ph; picture_size(&pw, &ph); stereo_present_desktop(pw, ph); }
@@ -2814,6 +2890,7 @@ static void frame_gl(void *arg)
 #endif
     maybe_screenshot();
     maybe_peek();
+    int native_aim = hud_has_native_aim();
     g_frame++;
 #if defined(LINDBERGH_OPENXR)
     xr_frame_begin();
@@ -2874,18 +2951,24 @@ static void frame_gl(void *arg)
 #endif
 
         /* Draw crosshair overlay on top of frame */
-        draw_crosshair_overlay(win_w, win_h);
+        if (!native_aim) draw_crosshair_overlay(win_w, win_h);
 #ifdef HOTD4_DESKTOP_PAUSE
         high_scores_hud_draw(win_w,win_h);
         achievement_draw(win_w, win_h);
         sinden_border_draw(win_w, win_h);
 #endif
 
+#ifndef LINDBERGH_OPENXR
+        uint64_t before_swap = frame_timing_on ? SDL_GetPerformanceCounter() : 0;
+#endif
         SDL_GL_SwapWindow(g_win.win);
+#ifndef LINDBERGH_OPENXR
+        if (frame_timing_on) swap_ticks = SDL_GetPerformanceCounter() - before_swap;
+#endif
         if (fb) glBindFramebuffer(GL_FRAMEBUFFER, (GLuint)fb);
     }
 #if !defined(LINDBERGH_OPENXR)
-    if (frame_timing_on) frame_timing_record(g_frame-1,SDL_GetPerformanceCounter(),SDL_GetPerformanceFrequency());
+    if (frame_timing_on) frame_timing_record_swap(g_frame-1,SDL_GetPerformanceCounter(),SDL_GetPerformanceFrequency(),swap_ticks);
 #endif
     stereo_frame_begin();
 #endif
